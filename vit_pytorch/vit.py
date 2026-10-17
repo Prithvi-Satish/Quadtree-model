@@ -43,25 +43,37 @@ class DropPath(Module):
         return output
 
 
+class LayerScale(Module):
+    """Per-channel learned scale on a residual branch (CaiT / DINOv2). Off unless init_values is set."""
+    def __init__(self, dim, init_values=1e-5):
+        super().__init__()
+        self.gamma = nn.Parameter(init_values * torch.ones(dim))
+
+    def forward(self, x):
+        return x * self.gamma
+
+
 class FeedForward(Module):
-    def __init__(self, dim, hidden_dim, dropout=0., drop_path=0.):
+    def __init__(self, dim, hidden_dim, dropout=0., drop_path=0., layer_scale_init=None, norm_eps=1e-5):
         super().__init__()
         self.net = nn.Sequential(
-            nn.LayerNorm(dim),
+            nn.LayerNorm(dim, eps=norm_eps),
             nn.Linear(dim, hidden_dim),
             nn.GELU(),
             nn.Dropout(dropout),
             nn.Linear(hidden_dim, dim),
             nn.Dropout(dropout)
         )
+        self.ls = LayerScale(dim, layer_scale_init) if layer_scale_init is not None else nn.Identity()
         self.drop_path = DropPath(drop_path) if drop_path > 0. else nn.Identity()
 
     def forward(self, x):
-        return self.drop_path(self.net(x))
+        return self.drop_path(self.ls(self.net(x)))
 
 
 class Attention(Module):
-    def __init__(self, dim, heads=8, dim_head=64, dropout=0., drop_path=0., qkv_bias=True):
+    def __init__(self, dim, heads=8, dim_head=64, dropout=0., drop_path=0., qkv_bias=True,
+                 layer_scale_init=None, norm_eps=1e-5):
         super().__init__()
         inner_dim    = dim_head * heads
         project_out  = not (heads == 1 and dim_head == dim)
@@ -69,7 +81,7 @@ class Attention(Module):
         self.heads   = heads
         self.scale   = dim_head ** -0.5
 
-        self.norm    = nn.LayerNorm(dim)
+        self.norm    = nn.LayerNorm(dim, eps=norm_eps)
         self.attend  = nn.Softmax(dim=-1)
         self.dropout = nn.Dropout(dropout)
         self.to_qkv  = nn.Linear(dim, inner_dim * 3, bias=qkv_bias)
@@ -78,18 +90,22 @@ class Attention(Module):
             nn.Dropout(dropout)
         ) if project_out else nn.Identity()
 
+        self.ls = LayerScale(dim, layer_scale_init) if layer_scale_init is not None else nn.Identity()
         self.drop_path = DropPath(drop_path) if drop_path > 0. else nn.Identity()
 
-    def forward(self, x):
+    def forward(self, x, attn_bias=None):
+        """attn_bias: optional (B, N) additive bias on attention logits per KEY token, e.g. log(token
+        size) for proportional attention (ToMe, Bolya et al. ICLR 2023). None = standard attention."""
         residual = x
         x   = self.norm(x)
         qkv = self.to_qkv(x).chunk(3, dim=-1)
         q, k, v = map(lambda t: rearrange(t, 'b n (h d) -> b h n d', h=self.heads), qkv)
 
         drop_p = self.dropout.p if self.training else 0.0
-        out = F.scaled_dot_product_attention(q, k, v, dropout_p=drop_p)
+        mask = None if attn_bias is None else attn_bias[:, None, None, :].to(q.dtype)   # (B,1,1,N)
+        out = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=drop_p)
         out  = rearrange(out, 'b h n d -> b n (h d)')
-        return self.drop_path(self.to_out(out))
+        return self.drop_path(self.ls(self.to_out(out)))
 
 
 class Transformer(Module):
@@ -100,13 +116,17 @@ class Transformer(Module):
     Intermediate layers use linear interpolation from 0 → drop_path_rate.
     This is the standard DeiT/DINO stochastic depth schedule.
 
+    layer_scale_init: if set, every residual branch gets a LayerScale (needed for DINOv2).
+    norm_eps: LayerNorm epsilon (timm ViTs use 1e-6; default 1e-5 keeps older checkpoints identical).
+
     return_layer_outputs=True: returns a list of (B, N, D) tensors,
     one per layer (after LayerNorm), for multi-layer feature readout.
     """
     def __init__(self, dim, depth, heads, dim_head, mlp_dim,
-                 dropout=0., drop_path_rate=0.0, qkv_bias=True):
+                 dropout=0., drop_path_rate=0.0, qkv_bias=True,
+                 layer_scale_init=None, norm_eps=1e-5):
         super().__init__()
-        self.norm   = nn.LayerNorm(dim)
+        self.norm   = nn.LayerNorm(dim, eps=norm_eps)
         self.layers = ModuleList([])
 
         # Linear stochastic depth schedule: 0 → drop_path_rate
@@ -115,14 +135,16 @@ class Transformer(Module):
         for i in range(depth):
             self.layers.append(ModuleList([
                 Attention(dim, heads=heads, dim_head=dim_head,
-                          dropout=dropout, drop_path=dpr[i], qkv_bias=qkv_bias),
-                FeedForward(dim, mlp_dim, dropout=dropout, drop_path=dpr[i])
+                          dropout=dropout, drop_path=dpr[i], qkv_bias=qkv_bias,
+                          layer_scale_init=layer_scale_init, norm_eps=norm_eps),
+                FeedForward(dim, mlp_dim, dropout=dropout, drop_path=dpr[i],
+                            layer_scale_init=layer_scale_init, norm_eps=norm_eps)
             ]))
 
-    def forward(self, x, return_layer_outputs=False):
+    def forward(self, x, return_layer_outputs=False, attn_bias=None):
         outputs = []
         for attn, ff in self.layers:
-            x = attn(x) + x      # DropPath inside attn.forward()
+            x = attn(x, attn_bias) + x      # DropPath inside attn.forward()
             x = ff(x) + x        # DropPath inside ff.forward()
             if return_layer_outputs:
                 outputs.append(self.norm(x).clone())
@@ -135,7 +157,7 @@ class Transformer(Module):
 class ViT(Module):
     """
     Vision Transformer backbone — V5 (Pre-trained support).
-    Added: DropPath (stochastic depth), return_layer_outputs, qkv_bias.
+    Added: DropPath (stochastic depth), return_layer_outputs, qkv_bias, LayerScale.
 
     Parameters
     ----------
@@ -148,26 +170,45 @@ class ViT(Module):
     emb_dropout     : input token dropout (0.0)
     drop_path_rate  : stochastic depth max rate (0.1 recommended for depth=12)
     qkv_bias        : whether QKV projections have bias (True for ImageNet ViTs)
+    layer_scale_init: LayerScale init value, None = no LayerScale (DINOv2 needs it)
+    norm_eps        : LayerNorm epsilon (see vit_kwargs_from_timm)
     """
     def __init__(self, *, dim=768, depth=12, heads=12, mlp_dim=3072,
                  dim_head=64, dropout=0., emb_dropout=0., drop_path_rate=0.0,
-                 qkv_bias=True):
+                 qkv_bias=True, layer_scale_init=None, norm_eps=1e-5):
         super().__init__()
         self.dropout     = nn.Dropout(emb_dropout)
         self.transformer = Transformer(dim, depth, heads, dim_head, mlp_dim,
                                        dropout=dropout,
                                        drop_path_rate=drop_path_rate,
-                                       qkv_bias=qkv_bias)
+                                       qkv_bias=qkv_bias,
+                                       layer_scale_init=layer_scale_init,
+                                       norm_eps=norm_eps)
 
-    def forward(self, tokens, return_layer_outputs=False):
+    def forward(self, tokens, return_layer_outputs=False, attn_bias=None):
         x = self.dropout(tokens)
-        return self.transformer(x, return_layer_outputs=return_layer_outputs)
+        return self.transformer(x, return_layer_outputs=return_layer_outputs, attn_bias=attn_bias)
+
+
+def vit_kwargs_from_timm(model_name):
+    """
+    Architecture options a timm checkpoint needs in this ViT: LayerScale if its blocks have
+    `ls1.gamma` (DINOv2), and its LayerNorm epsilon. Builds the timm model without weights.
+    """
+    import timm
+    src = timm.create_model(model_name, pretrained=False, num_classes=0)
+    has_ls = hasattr(src.blocks[0], 'ls1') and hasattr(src.blocks[0].ls1, 'gamma')
+    return {'layer_scale_init': 1e-5 if has_ls else None, 'norm_eps': src.norm.eps}
 
 
 def load_pretrained_vit_weights(vit_model, model_name='vit_base_patch16_224'):
     """
-    Loads ImageNet pre-trained Transformer weights from timm into ViT.
-    Transfers 100% of the 12 Transformer blocks (QKV, proj, LayerNorm, MLP) and final norm.
+    Loads pre-trained Transformer weights from timm into ViT: every block (LayerNorms, QKV,
+    attention projection, MLP, LayerScale when present) and the final norm.
+
+    Fails loudly: raises if any source block / final-norm tensor is left unmapped (e.g. DINOv2
+    LayerScale with a ViT built without layer_scale_init) or any destination transformer tensor
+    is left unloaded. Previously unmatched keys were silently ignored.
     """
     try:
         import timm
@@ -179,34 +220,45 @@ def load_pretrained_vit_weights(vit_model, model_name='vit_base_patch16_224'):
     src_sd = src_model.state_dict()
     dst_sd = vit_model.state_dict()
 
-    new_sd = {}
+    pairs = {}   # destination key -> source key
     depth = len(vit_model.transformer.layers)
     for i in range(depth):
-        # LayerNorm 1
-        new_sd[f'transformer.layers.{i}.0.norm.weight'] = src_sd[f'blocks.{i}.norm1.weight']
-        new_sd[f'transformer.layers.{i}.0.norm.bias']   = src_sd[f'blocks.{i}.norm1.bias']
-        # QKV Attention
-        new_sd[f'transformer.layers.{i}.0.to_qkv.weight'] = src_sd[f'blocks.{i}.attn.qkv.weight']
-        if f'transformer.layers.{i}.0.to_qkv.bias' in dst_sd:
-            new_sd[f'transformer.layers.{i}.0.to_qkv.bias'] = src_sd[f'blocks.{i}.attn.qkv.bias']
-        # Attention Projection
-        new_sd[f'transformer.layers.{i}.0.to_out.0.weight'] = src_sd[f'blocks.{i}.attn.proj.weight']
-        new_sd[f'transformer.layers.{i}.0.to_out.0.bias']   = src_sd[f'blocks.{i}.attn.proj.bias']
-        # LayerNorm 2
-        new_sd[f'transformer.layers.{i}.1.net.0.weight'] = src_sd[f'blocks.{i}.norm2.weight']
-        new_sd[f'transformer.layers.{i}.1.net.0.bias']   = src_sd[f'blocks.{i}.norm2.bias']
-        # MLP FC1
-        new_sd[f'transformer.layers.{i}.1.net.1.weight'] = src_sd[f'blocks.{i}.mlp.fc1.weight']
-        new_sd[f'transformer.layers.{i}.1.net.1.bias']   = src_sd[f'blocks.{i}.mlp.fc1.bias']
-        # MLP FC2
-        new_sd[f'transformer.layers.{i}.1.net.4.weight'] = src_sd[f'blocks.{i}.mlp.fc2.weight']
-        new_sd[f'transformer.layers.{i}.1.net.4.bias']   = src_sd[f'blocks.{i}.mlp.fc2.bias']
+        a, f, b = f'transformer.layers.{i}.0', f'transformer.layers.{i}.1', f'blocks.{i}'
+        pairs.update({
+            f'{a}.norm.weight': f'{b}.norm1.weight',   f'{a}.norm.bias': f'{b}.norm1.bias',
+            f'{a}.to_qkv.weight': f'{b}.attn.qkv.weight',
+            f'{a}.to_out.0.weight': f'{b}.attn.proj.weight', f'{a}.to_out.0.bias': f'{b}.attn.proj.bias',
+            f'{f}.net.0.weight': f'{b}.norm2.weight',  f'{f}.net.0.bias': f'{b}.norm2.bias',
+            f'{f}.net.1.weight': f'{b}.mlp.fc1.weight', f'{f}.net.1.bias': f'{b}.mlp.fc1.bias',
+            f'{f}.net.4.weight': f'{b}.mlp.fc2.weight', f'{f}.net.4.bias': f'{b}.mlp.fc2.bias',
+        })
+        if f'{a}.to_qkv.bias' in dst_sd:
+            pairs[f'{a}.to_qkv.bias'] = f'{b}.attn.qkv.bias'
+        if f'{a}.ls.gamma' in dst_sd:
+            pairs[f'{a}.ls.gamma'] = f'{b}.ls1.gamma'
+            pairs[f'{f}.ls.gamma'] = f'{b}.ls2.gamma'
+    pairs['transformer.norm.weight'] = 'norm.weight'
+    pairs['transformer.norm.bias']   = 'norm.bias'
 
-    # Final LayerNorm
-    new_sd['transformer.norm.weight'] = src_sd['norm.weight']
-    new_sd['transformer.norm.bias']   = src_sd['norm.bias']
+    missing_src = [s for s in pairs.values() if s not in src_sd]
+    if missing_src:
+        raise KeyError(f"'{model_name}' lacks expected tensors, e.g. {missing_src[:3]}")
+    used = set(pairs.values())
+    unmapped = [k for k in src_sd if (k.startswith('blocks.') or k.startswith('norm.')) and k not in used]
+    if unmapped:
+        raise RuntimeError(
+            f"{len(unmapped)} pretrained tensors from '{model_name}' have no destination, e.g. {unmapped[:3]}. "
+            f"Build the ViT with vit_kwargs_from_timm(model_name) (DINOv2 needs layer_scale_init).")
 
+    new_sd = {d: src_sd[s] for d, s in pairs.items()}
     msg = vit_model.load_state_dict(new_sd, strict=False)
+    not_loaded = [k for k in msg.missing_keys if k.startswith('transformer.')]
+    if not_loaded:
+        raise RuntimeError(f"ViT tensors left unloaded: {not_loaded[:3]}")
+
+    src_eps = getattr(src_model.norm, 'eps', None)
+    if src_eps is not None and vit_model.transformer.norm.eps != src_eps:
+        print(f"    note: LayerNorm eps {vit_model.transformer.norm.eps} here vs {src_eps} in '{model_name}' "
+              f"(pass norm_eps from vit_kwargs_from_timm to match exactly)")
     print(f"--> Successfully transferred {len(new_sd)} pre-trained weight tensors into ViT backbone!")
     return vit_model
-

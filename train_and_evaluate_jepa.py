@@ -18,7 +18,8 @@ from sklearn.metrics import accuracy_score, precision_recall_fscore_support, con
 
 import math
 from vit_pytorch.vit import ViT, load_pretrained_vit_weights
-from quadtree_jepa import QuadtreeJEPA, QuadtreeClassifier, ScaleAwareAttentivePool
+from quadtree_jepa import (QuadtreeJEPA, QuadtreeClassifier, ScaleAwareAttentivePool,
+                           invariance_loss, variance_covariance_loss, ssl_param_groups)
 
 # ==========================================
 # HYPERPARAMETERS & CONFIGURATION (V2)
@@ -200,7 +201,7 @@ def run_pretraining(model, train_loader, optimizer, scheduler, monitor, resume_p
         last_valid_true = None
         last_valid_t_len = 0
         
-        accum_preds = []
+        accum_img_embs = []
         accum_align_losses = []
         
         epoch_start = time.time()
@@ -208,7 +209,7 @@ def run_pretraining(model, train_loader, optimizer, scheduler, monitor, resume_p
             img = images[0].to(device, non_blocking=True)
             
             with torch.amp.autocast('cuda', enabled=use_amp):
-                pred_targets, true_targets, _, t_len = model(img)
+                pred_targets, true_targets, context_out, t_len = model(img)
                 
                 if pred_targets is None or t_len == 0:
                     continue
@@ -216,43 +217,24 @@ def run_pretraining(model, train_loader, optimizer, scheduler, monitor, resume_p
                 last_valid_pred = pred_targets.detach()
                 last_valid_true = true_targets.detach()
                 last_valid_t_len = t_len
-                    
-                pred_active = pred_targets[0, :t_len, :]
-                true_active = true_targets[0, :t_len, :]
                 
-                # Unit norm alignment loss
-                pred_norm = F.normalize(pred_active, p=2, dim=-1)
-                true_norm = F.normalize(true_active, p=2, dim=-1)
-                align_loss = F.mse_loss(pred_norm, true_norm, reduction='sum') / (t_len * EMBED_DIM)
-                
-                accum_preds.append(pred_active)
-                accum_align_losses.append(align_loss)
+                # V6 (I-5): cosine distance summed over D — no 768x dilution
+                accum_align_losses.append(invariance_loss(pred_targets[:, :t_len], true_targets[:, :t_len]))
+                # One embedding per image; variance/covariance are taken across the accumulated images
+                accum_img_embs.append(model.image_embedding(context_out))     # (1, E)
             
-            # Batch-level variance + regularized covariance decorrelation
+            # Image-level variance + raw covariance over the GRAD_ACCUM_STEPS accumulated images
             if (step + 1) % GRAD_ACCUM_STEPS == 0 or (step + 1) == len(train_loader):
-                if len(accum_preds) > 0:
+                if len(accum_img_embs) > 0:
                     with torch.amp.autocast('cuda', enabled=use_amp):
-                        all_pred_tokens = torch.cat(accum_preds, dim=0)
-                        
-                        # 1. Variance Regularization (Forces dimension std >= 1.0)
-                        pred_centered = all_pred_tokens - all_pred_tokens.mean(dim=0, keepdim=True)
-                        pred_std = torch.sqrt(pred_centered.var(dim=0) + 1e-04)
-                        variance_loss = torch.mean(F.relu(1.0 - pred_std))
-                        
-                        # 2. Regularized Covariance Decorrelation Loss with trace scaling
-                        N = all_pred_tokens.size(0)
-                        if N > 1:
-                            cov_matrix = (pred_centered.T @ pred_centered) / (N - 1)
-                            trace_val = torch.trace(cov_matrix).clamp(min=1e-5)
-                            cov_normalized = cov_matrix / (trace_val / EMBED_DIM)
-                            off_diagonal = cov_normalized - torch.diag(torch.diagonal(cov_normalized))
-                            cov_loss = (off_diagonal ** 2).sum() / EMBED_DIM
+                        img_embs = torch.cat(accum_img_embs, dim=0)            # (n_images, E)
+                        if img_embs.shape[0] > 1:
+                            variance_loss, cov_loss = variance_covariance_loss(img_embs)
                         else:
-                            cov_loss = torch.tensor(0.0, device=all_pred_tokens.device)
+                            variance_loss = cov_loss = torch.zeros((), device=device)
                         
                         mean_align_loss = torch.stack(accum_align_losses).mean()
-                        # VICReg: lambda=25 (invariance), mu=25 (variance), nu=1 (covariance)
-                        # Matches the CUB pipeline — the correctly tuned formulation.
+                        # VICReg weights: lambda=25 (invariance), mu=25 (variance), nu=1 (covariance)
                         total_loss = (25.0 * mean_align_loss) + (25.0 * variance_loss) + (1.0 * cov_loss)
                     
                     scaler.scale(total_loss).backward()
@@ -268,7 +250,7 @@ def run_pretraining(model, train_loader, optimizer, scheduler, monitor, resume_p
                     running_loss += total_loss.item()
                     valid_steps += 1
                     
-                    accum_preds.clear()
+                    accum_img_embs.clear()
                     accum_align_losses.clear()
                 
         scheduler.step()
@@ -621,24 +603,15 @@ def main():
     # while newly initialized Z-bridge and predictor learn rapidly (2e-4).
     # Equal LRs would either destroy pretrained weights (too high) or
     # fail to adapt the bridge (too low).
+    # V6: groups built by ssl_param_groups — no weight decay on biases, norms,
+    # embeddings and mask token; frozen EMA teacher params excluded.
     if is_pretrained:
-        backbone_params = list(model.context_encoder.parameters())
-        new_params = (
-            list(model.z_bridge.parameters()) +
-            list(model.predictor.parameters()) +
-            list(model.pooler.parameters())
-        )
-        try:
-            new_params += list(model.target_norm.parameters())
-        except AttributeError:
-            pass  # target_norm may not exist in older checkpoint states
-        optimizer = torch.optim.AdamW([
-            {'params': backbone_params, 'lr': 2e-5, 'weight_decay': WEIGHT_DECAY},
-            {'params': new_params,      'lr': 2e-4, 'weight_decay': WEIGHT_DECAY},
-        ])
-        print("  Optimizer: Differential LRs (Backbone: 2e-5, Z-Bridge+Predictor: 2e-4)")
+        optimizer = torch.optim.AdamW(ssl_param_groups(model, backbone_lr=2e-5, new_lr=2e-4,
+                                                       weight_decay=WEIGHT_DECAY))
+        print("  Optimizer: Differential LRs (Backbone: 2e-5, Bridge/Predictor/Expander: 2e-4)")
     else:
-        optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=WEIGHT_DECAY)
+        optimizer = torch.optim.AdamW(ssl_param_groups(model, backbone_lr=1e-4, new_lr=1e-4,
+                                                       weight_decay=WEIGHT_DECAY))
         print("  Optimizer: Uniform LR=1e-4 (from-scratch training)")
 
     # V3: Warmup + cosine decay scheduler (10-epoch linear warmup, then cosine)
@@ -671,8 +644,15 @@ def main():
         run_pretraining(model, train_loader, optimizer, scheduler, monitor, resume_path=args.resume, total_epochs=args.pretrain_epochs, is_pretrained=is_pretrained)
     
     # 4. Phase 2A: Feature Extraction & Linear Probe Training (Frozen Backbone)
-    train_feats, train_labels = extract_dataset_embeddings(model, eval_train_dataset, cache_name="train_embeddings_cache_v2")
-    test_feats, test_labels = extract_dataset_embeddings(model, test_dataset, cache_name="test_embeddings_cache_v2")
+    # Caches are named after the weights that produced them; freshly trained weights never reuse one.
+    ckpt_tag = os.path.splitext(os.path.basename(ckpt))[0] if args.eval_only else f"jepa_plant_{args.pretrain_epochs}epochs"
+    if not args.eval_only:
+        for split in ("train", "test"):
+            stale = os.path.join(CHECKPOINT_DIR, f"{split}_embeddings_{ckpt_tag}.pt")
+            if os.path.exists(stale):
+                os.remove(stale)
+    train_feats, train_labels = extract_dataset_embeddings(model, eval_train_dataset, cache_name=f"train_embeddings_{ckpt_tag}")
+    test_feats, test_labels = extract_dataset_embeddings(model, test_dataset, cache_name=f"test_embeddings_{ckpt_tag}")
     
     linear_head = train_linear_probe(train_feats, train_labels, num_classes=num_classes, epochs=args.probe_epochs, class_weights=class_weights)
     
