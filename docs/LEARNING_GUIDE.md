@@ -1,409 +1,631 @@
-# Comprehensive Learning & Architecture Guide: QuadTree-JEPA
+# QuadTree-JEPA: Learning Guide
 
-Welcome to the comprehensive learning roadmap for **QuadTree-JEPA** (Joint-Embedding Predictive Architecture with Hierarchical QuadTree Tokenization).
+This guide explains how the current system works and why it is built this way, from first principles to the code. It replaces the earlier `LEARNING_GUIDE.md`, `knowledgebank.md`, `mods.md` and `CONTEXT.md`. Those described the August–September plant/V2–V5 system, and several of their claims were later overturned. They remain in git history (commit `e46914c`).
 
-This guide is designed to take you from first principles to mastering every component of the architecture, the mathematical concepts underpinning it, the exact execution flow, and every critical file and function in the repository.
+- **Results and the full experimental record:** [RESEARCH_LOG.md](RESEARCH_LOG.md). This guide only states numbers that are recorded there.
+- **Working rules for AI collaborators:** [RESEARCH_AGENT_PROMPT.md](RESEARCH_AGENT_PROMPT.md).
 
----
+## Contents
 
-## 📑 Table of Contents
-1. [Core Vision & The Problem It Solves](#1-core-vision--the-problem-it-solves)
-2. [Prerequisites & Supporting Topics Curriculum](#2-prerequisites--supporting-topics-curriculum)
-3. [Repository Structure & Reading Map](#3-repository-structure--reading-map)
-4. [Deep Dive: Architecture & Most Important Classes](#4-deep-dive-architecture--most-important-classes)
-5. [Complete Flow of Execution (Lifecycle)](#5-complete-flow-of-execution-lifecycle)
-6. [The Mathematical Objective Functions](#6-the-mathematical-objective-functions)
-7. [The Evolutionary Journey & Hard-Earned Insights (V1 → V4)](#7-the-evolutionary-journey--hard-earned-insights-v1--v4)
-8. [Hands-On Code Walkthrough & Interactive Exercises](#8-hands-on-code-walkthrough--interactive-exercises)
-
----
-
-## 1. Core Vision & The Problem It Solves
-
-### The Problem: Quadratic Scaling in Standard Vision Transformers
-In a standard Vision Transformer (ViT-Base), a $512 \times 512$ image is divided into non-overlapping $16 \times 16$ patches.
-- Total patches: $(512 / 16) \times (512 / 16) = 32 \times 32 = 1,024$ tokens.
-- Multi-Head Self-Attention scales **quadratically** with sequence length $N$: $\mathcal{O}(N^2 \cdot D)$.
-- For $N = 1,024$, attention matrix entries per layer = $1,024^2 \approx 1,048,576$ elements.
-- For fine-grained tasks (e.g. bird plumage details in CUB-200 or microscopic plant lesions), $16 \times 16$ patches blur crucial minute features. If you drop patch size to $8 \times 8$ to capture fine details:
-  - $(512 / 8)^2 = 4,096$ tokens.
-  - Attention matrix entries per layer = $4,096^2 \approx 16.7$ million elements! This causes Out-Of-Memory (OOM) errors even on high-end GPUs.
-
-### The Solution: QuadTree-JEPA
-QuadTree-JEPA achieves **fine-grained resolution ($8 \times 8$ patches) at a fraction of the compute cost** by exploiting spatial sparsity:
-1. **Hierarchical QuadTree Tokenization**: The image is recursively decomposed based on local variance. Smooth, uniform areas (sky, background blur, flat leaves) remain coarse ($64 \times 64$ or $32 \times 32$), while visually complex, high-entropy areas (beaks, eyes, feathers, fungal lesions) are split down to $8 \times 8$.
-2. **Fixed Token Budget ($K = 256$)**: Regardless of image size or texture complexity, token allocation is prioritized such that **every image outputs exactly 256 tokens**.
-   - $256^2 = 65,536$ attention operations per layer — **$16\times$ cheaper than uniform $16 \times 16$ and $256\times$ cheaper than uniform $8 \times 8$!**
-3. **Joint-Embedding Predictive Architecture (JEPA)**: Instead of reconstructing raw RGB pixels (like Masked Autoencoders / MAE), which wastes capacity hallucinating high-frequency noise, QuadTree-JEPA learns semantic abstractions by predicting the **latent representations** of target tokens from context tokens.
+1. [The idea in plain words](#1-the-idea-in-plain-words)
+2. [The pipeline, step by step](#2-the-pipeline-step-by-step)
+3. [The components and where they live](#3-the-components-and-where-they-live)
+4. [Self-supervised pre-training (the JEPA path)](#4-self-supervised-pre-training-the-jepa-path)
+5. [Training and evaluation discipline](#5-training-and-evaluation-discipline)
+6. [Hands-on walk-through](#6-hands-on-walk-through)
+7. [Hard-earned lessons](#7-hard-earned-lessons)
+8. [Self-check questions](#8-self-check-questions)
+- [Appendix: background theory](#appendix-background-theory)
 
 ---
 
-## 2. Prerequisites & Supporting Topics Curriculum
+## 1. The idea in plain words
 
-Before diving into the code, ensure you are comfortable with these core concepts:
+**Tokens.** A Vision Transformer (ViT) cannot read an image directly. It cuts the image into square patches and turns each patch into one vector of 768 numbers, a *token*. The transformer then lets every token look at every other token (attention) and builds up an understanding of the whole image. The cost of attention grows with the *square* of the number of tokens, so fewer tokens means much less compute.
 
-### Topic A: Vision Transformers (ViT) & Multi-Head Attention
-- **Concept**: Images treated as sequences of flattened patch vectors projected into an embedding space $\mathbb{R}^D$, added with positional embeddings, and processed by stacked Transformer blocks (LayerNorm $\rightarrow$ Multi-Head Attention $\rightarrow$ Residual $\rightarrow$ LayerNorm $\rightarrow$ MLP $\rightarrow$ Residual).
-- **Key Equations**:
-  $$\text{Attention}(Q, K, V) = \text{Softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V$$
-- **Recommended Reading**: *Dosovitskiy et al., "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale" (ICLR 2021).*
+**The waste in a uniform grid.** A standard ViT uses the same grid for every image, for example 16×16 = 256 patches of equal size. In a bird photo most of those patches are sky, leaves or water. Telling a Tennessee Warbler from an Orange-crowned Warbler depends on a few small regions: the head, the eye-ring, the bill, the wing bars. A uniform grid spends the same budget on the background as on these regions.
 
-### Topic B: Self-Supervised Learning (SSL) Paradigms
-- **Contrastive Learning (SimCLR, MoCo)**: Pushes representations of augmented views together while pushing negative pairs apart. Downside: requires massive batch sizes or memory banks to prevent collapse.
-- **Generative / Masked Modeling (MAE, SimMIM)**: Masks image patches and reconstructs raw pixels using an MSE loss. Downside: forces model to spend parameters modeling high-frequency pixel noise and lighting rather than semantic features.
-- **Joint-Embedding Predictive Architecture (JEPA, DINO, I-JEPA)**: Predicts representations in latent feature space. Eliminates pixel reconstruction and negative pair mining.
-- **Recommended Reading**: *Assran et al., "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture" (CVPR 2023 - Meta AI).*
+**The quadtree.** A quadtree starts from big squares (64×64 px) and repeatedly splits the most important square into four smaller ones (32px, then 16px), until a fixed token budget is reached. Unimportant regions stay as one big, coarse token; important regions get many small, detailed tokens. Every image still produces exactly the same number of tokens (e.g. 100), so batches stay rectangular and fast.
 
-### Topic C: Non-Contrastive Representation Collapse & VICReg
-- **The Collapse Trap**: In a non-contrastive network with no negative pairs, if the model simply outputs a constant zero vector $\mathbf{z} = \mathbf{0}$ for every image, the prediction error $\text{MSE}(\hat{\mathbf{z}}, \mathbf{z}) = 0$. This is trivial representation collapse.
-- **VICReg Solution**: Regularizes the latent space with three criteria:
-  1. **Variance ($\mu$)**: Forces each feature dimension to have a standard deviation above a threshold (prevents all tokens from collapsing to a single vector).
-  2. **Invariance ($\lambda$)**: Minimizes prediction MSE between context prediction and target representation.
-  3. **Covariance ($\nu$)**: Penalizes cross-correlation between different feature channels, forcing dimensions to encode independent, orthogonal visual properties.
-- **Recommended Reading**: *Bardes, Ponce, LeCun, "VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning" (ICLR 2022).*
+**Who decides what is important.** That is the job of the *scorer*. The scorer that works best here is *attention-guided*: a small frozen ViT-S (DINOv2 with registers) looks at a cheap 168px "glimpse" of the image. The CLS token of its last layer attends to where the object is, and patches with high attention get split first.
+- **Cost:** the glimpse adds 3.4 GMACs. The main model at 100 tokens costs 9.0 GMACs, against 23.65 at 256 tokens.
+- **Measured placement:** at 100 tokens, 98% of the finest tokens land on the bird and 53% on the head, which covers 6.6% of the image.
 
-### Topic D: Spatial QuadTrees & Continuous Coordinate Frames
-- A QuadTree is a 2D spatial data structure where each non-leaf node has exactly 4 children.
-- In image processing, a node is split if its content exceeds a heterogeneity threshold (e.g. variance).
-- When mixing tokens from different scales (e.g. $64\times 64$ patch vs $8\times 8$ patch), how does a transformer know where they belong?
-  - **Spatial 2D Coordinates $(x, y)$**: Continuous center coordinates encoded via Sinusoidal Fourier features.
-  - **Scale Level $z \in \{0, 1, 2, 3\}$**: Discrete hierarchical level encoded via a learned scale embedding table.
+**Reusing a pretrained model.** Learning features from 6,000 bird photos alone did not work: the early self-supervised runs collapsed to near-chance accuracy (Section 7). The project therefore reuses DINOv2 ViT-B, pretrained on 142M images. DINOv2 expects 14×14-pixel patches, but our tokens are 64, 32 or 16px. The *bridge* converts each patch into exactly the kind of token DINOv2 expects (Section 3.2), so the pretrained transformer blocks work from the first step.
 
-### Topic E: Teacher-Student Networks & Exponential Moving Average (EMA)
-- In JEPA, the target representations are produced by a **Target Encoder**.
-- To prevent the target from drifting wildly and creating non-stationary targets, the target encoder parameters $\theta_{\text{target}}$ are updated as an exponential moving average (EMA) of the online context encoder $\theta_{\text{context}}$:
-  $$\theta_{\text{target}} \leftarrow m \cdot \theta_{\text{target}} + (1 - m) \cdot \theta_{\text{context}}$$
-- With momentum $m \in [0.996, 0.999]$, the target encoder acts as a stable, slow-moving teacher.
+**The result.**
+- **Same token count:** fine-tuned on CUB-200, attention-guided 100 tokens reach 88.52% (2 seeds), against 85.24% for uniform 100 tokens.
+- **Same compute:** uniform-144 reaches 87.93%. The gap is +0.59, which is modest.
+- **vs. 256 tokens:** within 0.6 points of uniform 256 tokens (89.09%) at about half the compute.
 
----
+## 2. The pipeline, step by step
 
-## 3. Repository Structure & Reading Map
-
-To learn the codebase effectively, follow this specific reading order:
+The shapes below are for fine-tuning with a batch of B images and the attention-guided tokenizer at 100 tokens.
 
 ```text
-vit-pytorch-main/
-│
-├── vit_pytorch/
-│   └── vit.py                  [STEP 1: The Backbone Transformer]
-│
-├── quadtree_jepa.py            [STEP 2: The Core Model & Tokenizer]
-│
-├── train_and_evaluate_cub.py   [STEP 3: The Complete Training Pipeline]
-│
-├── eval_knn.py                 [STEP 4: Rapid Validation via K-NN]
-│
-├── benchmark_label_efficiency.py [STEP 5: Label Efficiency Benchmarking]
-│
-├── mods.md                     [STEP 6: Architecture Evolution & Audits]
-└── knowledgebank.md            [STEP 7: Comprehensive Knowledge Bank]
+image batch (B, 3, 504, 504), ImageNet-normalised                 train_and_evaluate_cub.py: CUB200Dataset
+   │
+   ├─▶ glimpse: resize to 168px → frozen ViT-S/14 reg4 → last-layer CLS→patch attention
+   │            → attention map (B, 1, 504, 504), mean 1              adaptive_tokenizer.py: _cls_attention
+   ▼
+greedy quadtree (per image): pad to 512 → 8×8 = 64 roots of 64px
+   repeat: split the splittable patch with the highest mean attention into 4
+           (each split adds 3 tokens; 64 + 3k = 100 ⇒ 12 splits)    adaptive_tokenizer.py: _greedy_leaves
+   ▼
+BatchTokens: pixels of all patches grouped by size {64px, 32px, 16px},
+             positions (B, 100, 4) = [x, y, level, side]           quadtree_jepa.py: BatchTokens
+   ▼
+bridge: one folded Linear per patch size → 768-d content
+        + DINOv2 position embedding sampled at the patch centre
+        → tokens (B, 100, 768)                                      quadtree_jepa.py: ZAxisFusionBridge.forward_batch
+   ▼
+prepend DINOv2's CLS token → (B, 101, 768)
+   ▼
+12 DINOv2-B transformer blocks (LayerScale, attention via SDPA)    vit_pytorch/vit.py: ViT
+   ▼
+CLS output (B, 768) → LayerNorm → MLP head → 200 class logits      quadtree_jepa.py: QuadtreeClassifier
 ```
 
-### Recommended Study Path:
-1. **Start with [`vit_pytorch/vit.py`](file:///c:/Users/Prithvi%20S/OneDrive/Documents/ALL%20PROJECTS/big%20dih%20shi/demo/vit-pytorch-main/vit_pytorch/vit.py)**:
-   - Understand `Attention`, `FeedForward`, `Transformer`, and `ViT`.
-   - Pay special attention to `DropPath` (Stochastic Depth) and `return_layer_outputs`.
-2. **Move to [`quadtree_jepa.py`](file:///c:/Users/Prithvi%20S/OneDrive/Documents/ALL%20PROJECTS/big%20dih%20shi/demo/vit-pytorch-main/quadtree_jepa.py)**:
-   - Understand `QuadtreeTokenizer`: how an image is split into 4 levels to yield exactly 256 tokens without CPU sync.
-   - Understand `ZAxisFusionBridge`: how different patch resolutions are projected to a unified dimension $D=768$ and enriched with $(x, y, z)$ positional embeddings.
-   - Understand `PredictorBlock` and `CrossAttentionPredictor`.
-   - Understand `ScaleAwareAttentivePool`: how tokens are pooled using scale level biases.
-   - Understand `QuadtreeJEPA` and `QuadtreeClassifier`.
-3. **Inspect [`train_and_evaluate_cub.py`](file:///c:/Users/Prithvi%20S/OneDrive/Documents/ALL%20PROJECTS/big%20dih%20shi/demo/vit-pytorch-main/train_and_evaluate_cub.py)**:
-   - Understand `CUB200Dataset` and why augmentations must preserve variance.
-   - Trace `run_pretraining`: forward pass, VICReg loss calculations, gradient scaling, EMA target update.
-   - Trace `extract_cub_features`: multi-layer feature extraction and caching.
-   - Trace `evaluate_frozen_probe` (Phase 2A) and `run_finetuning` (Phase 2B with differential learning rates).
-4. **Review [`mods.md`](file:///c:/Users/Prithvi%20S/OneDrive/Documents/ALL%20PROJECTS/big%20dih%20shi/demo/vit-pytorch-main/mods.md)**:
-   - Read the architectural bug-fixes and design modifications from V1 through V4.
+## 3. The components and where they live
 
----
+| File | Class / function | Role |
+|---|---|---|
+| `adaptive_tokenizer.py` | `GreedyQuadtreeTokenizer` | Greedy score-driven quadtree (the method). Scorers: `variance`, `pixelblur`, `feature` (ShuffleNet), `attention` (glimpse ViT) |
+| `quadtree_jepa.py` | `UniformTokenizer` | Baseline: uniform n×n grid (`grid=10` → 100 tokens) |
+| `quadtree_jepa.py` | `QuadtreeTokenizer` | Earlier fixed-quota quadtree (always 20/160/60/16 tokens at 64/32/16/8px, chosen by luminance variance); kept for comparison |
+| `quadtree_jepa.py` | `BatchTokens`, `batch_tokenize` | Batched token container; the vectorised path used everywhere |
+| `quadtree_jepa.py` | `ZAxisFusionBridge` | Patch pixels → 768-d tokens with positions |
+| `quadtree_jepa.py` | `QuadtreeJEPA` | Holds tokenizer, bridge and encoder; SSL forward; feature extraction (`readout='cls'`) |
+| `quadtree_jepa.py` | `QuadtreeClassifier` | Fine-tuning model: CLS readout + MLP head |
+| `vit_pytorch/vit.py` | `ViT`, `load_pretrained_vit_weights` | Token-to-token transformer; strict timm weight loader (raises on any unmapped tensor) |
+| `train_and_evaluate_cub.py` | `build_model`, `run_finetuning`, `evaluate_frozen_probe` | CUB pipeline: SSL, frozen probe, fine-tuning |
 
-## 4. Deep Dive: Architecture & Most Important Classes
+### 3.1 The greedy quadtree tokenizer
 
-Here is an in-depth breakdown of each core class, its input/output shapes, and what it does under the hood.
+- **Start:** the 504px image is padded to 512px and cut into 64 root patches of 64px.
+- **Score maps:** for every patch size, the scorer gives each candidate patch a score.
+  - `attention`: mean glimpse attention inside the patch.
+  - `pixelblur`: how much detail is lost if the patch is embedded at low resolution.
+- **Greedy loop:** a max-heap holds all splittable patches. The best one is popped and replaced by its four children, until `budget` tokens exist. Ties are broken by luminance variance.
+- **Patch sizes:** 64 → 32 → 16px (`min_patch=16`). Splitting below 16px adds tokens but no information: the bridge embeds every patch at the 14px native patch size anyway.
+- **Budget:** one root token plus 3 per split, so valid budgets are 64 + 3k (64, 100, 121, …, 256).
+- **Busy vs. simple images:** a busy image spends its splits where the detail is, and a simple one spends them on the object.
 
-```mermaid
-graph TD
-    Img["Input Image: (B, 3, 504, 504)"] --> QTok["QuadtreeTokenizer"]
-    QTok -->|"patches_by_level (dict)<br/>positions (B, 256, 3)"| ZBridge["ZAxisFusionBridge"]
-    ZBridge -->|"tokens: (B, 256, 768)"| Masking{"Masking Mode<br/>(Cross-Scale or Spatial)"}
-    
-    Masking -->|"Context Tokens (B, 180, 768)"| CtxEnc["Context Encoder (ViT-12)<br/>Gradients Active"]
-    Masking -->|"Target Tokens (B, 76, 768)"| TgtEnc["Target Encoder (ViT-12)<br/>Frozen / EMA Update"]
-    
-    CtxEnc -->|"Context Features (B, 180, 768)"| Pred["CrossAttentionPredictor<br/>(3 Layers)"]
-    TgtEnc -->|"Target Features (B, 76, 768)"| TgtNorm["Target LayerNorm"]
-    
-    Pred -->|"Predicted Targets (B, 76, 768)"| Loss["VICReg Loss<br/>Inv(λ=25) + Var(μ=25) + Cov(ν=1)"]
-    TgtNorm -->|"True Targets (B, 76, 768)"| Loss
-```
+### 3.2 The bridge ("fold" mode)
 
----
+DINOv2 turns a 14×14 patch into a token with a learned convolution (the *patch embedding*). Our patches are 64, 32 or 16px. For each patch size, the bridge's Linear layer is set to exactly this chain:
 
-### Class 1: `QuadtreeTokenizer` (`quadtree_jepa.py:L20-L192`)
-**Role**: Converts a continuous RGB image into a hierarchical multi-scale set of patches using local luminance variance.
+1. Undo our dataset normalisation, then apply DINOv2's normalisation.
+2. Resize the s×s patch to 14×14 (bilinear, antialiased when shrinking).
+3. Apply DINOv2's trained 14×14 patch convolution.
 
-- **Deterministic Budget ($K = 256$ tokens total)**:
-  - **Level 0 ($64 \times 64$)**: 64 total patches $\rightarrow$ split 44 into Level 1, **keep 20 coarse background tokens**.
-  - **Level 1 ($32 \times 32$)**: $44 \times 4 = 176$ patches $\rightarrow$ split 16 into Level 2, **keep 160 mid-scale tokens**.
-  - **Level 2 ($16 \times 16$)**: $16 \times 4 = 64$ patches $\rightarrow$ split 4 into Level 3, **keep 60 fine-scale tokens**.
-  - **Level 3 ($8 \times 8$)**: $4 \times 4 = 16$ patches $\rightarrow$ **keep all 16 ultra-fine tokens**.
-  - **Sum**: $20 + 160 + 60 + 16 = \mathbf{256}$ tokens.
-- **Why Fully Vectorized?**:
-  In V2, coordinates were extracted using Python loops and `.item()` calls. This caused 512 PCIe synchronization barriers per image, stalling the GPU. V3/V4 uses `torch.unfold`, `torch.topk`, and pure tensor index masks on CUDA with **zero CPU-GPU sync**.
-- **Signature**:
-  ```python
-  patches_by_level, positions = tokenizer(image)
-  ```
-  - `image`: Tensor `(3, H, W)` or `(1, 3, H, W)`
-  - `patches_by_level`: Dictionary containing:
-    - `0`: Tensor `(20, 3 * 64 * 64) = (20, 12288)`
-    - `1`: Tensor `(160, 3 * 32 * 32) = (160, 3072)`
-    - `2`: Tensor `(60, 3 * 16 * 16) = (60, 768)`
-    - `3`: Tensor `(16, 3 * 8 * 8) = (16, 192)`
-  - `positions`: Tensor `(256, 3)` where each row is `[X_center, Y_center, Z_scale_level]`.
+All three steps are linear, so their product is **one** matrix. `init_from_timm` builds it by pushing one-hot images through the resize. Nothing new needs to be learned: a 64px background patch becomes the token DINOv2 would produce for a blurred 14px version of it.
 
----
+**Position:** DINOv2's learned position grid is sampled (bilinearly) at the patch's true centre.
 
-### Class 2: `ZAxisFusionBridge` (`quadtree_jepa.py:L194-L255`)
-**Role**: Projects multi-resolution patches into a uniform latent dimension $D=768$ and injects 3D spatial-scale coordinates.
+**Measured effect:** on a frozen ImageNet ViT-B, the probe scores 5.26% with a randomly initialised bridge and 56.77% with the folded one, before any training.
 
-- **Projections**: 4 separate `nn.Linear` layers:
-  - Level 0: $12288 \rightarrow 768$
-  - Level 1: $3072 \rightarrow 768$
-  - Level 2: $768 \rightarrow 768$
-  - Level 3: $192 \rightarrow 768$
-- **Positional Encoding ($X, Y, Z$)**:
-  - **2D Continuous Coordinates $(X, Y)$**: Sinusoidal frequencies ($\omega_k = \exp(-k \ln(10000) / (D/4))$).
-    $$\text{PE}_{(X, Y)} = [\sin(\omega X), \cos(\omega X), \sin(\omega Y), \cos(\omega Y)] \in \mathbb{R}^{768}$$
-  - **1D Scale Level $Z \in \{0, 1, 2, 3\}$**: Learned embedding `nn.Embedding(4, 768)`.
-  - **Output**: $\mathbf{x}_{\text{token}} = \text{Linear}_z(\text{patch}) + \text{PE}_{(X, Y)} + \text{Embed}(Z) \in \mathbb{R}^{256 \times 768}$.
+### 3.3 Readout: the CLS token
 
----
+`QuadtreeClassifier` prepends DINOv2's pretrained CLS token and classifies its final output. This replaces two earlier readouts:
+- **Mean of the last 4 layers' patch tokens (`mean4`):** a weak readout. It made SSL look far more useful than it was (Section 7).
+- **The attentive pooler:** it learned too slowly from its near-zero initial query.
 
-### Class 3: `ViT` & `Transformer` (`vit_pytorch/vit.py:L96-L163`)
-**Role**: The primary feature encoder backbone.
+### 3.4 Batched (vectorised) tokenization
 
-- **Topology**: Standard ViT-Small/Base configuration:
-  - `dim = 768`
-  - `depth = 12` Transformer layers
-  - `heads = 12` (head dimension = $768 / 12 = 64$)
-  - `mlp_dim = 2048`
-  - `dropout = 0.1`
-- **Key Enhancements in this Codebase**:
-  1. **DropPath (Stochastic Depth)**: Linear schedule $0.0 \rightarrow 0.1$ across layers 1 to 12. During training, entire residual branches are randomly dropped with probability $p_l = 0.1 \times \frac{l}{11}$. At test/eval time, DropPath is disabled.
-  2. **Multi-Layer Readout (`return_layer_outputs=True`)**: Returns representations from all 12 layers. The downstream readout pools across the last 4 layers (`layer_outputs[-4:]`), capturing rich mid-level textures alongside high-level semantics.
+- **Per-image work:** the greedy decision is per image, because each image has its own tree.
+- **Batched work:** everything else runs once for the whole batch.
+  - Patches are cut with `unfold` and grouped by size.
+  - The bridge runs one GEMM per size and scatters the results into each image's token slots.
+  - All positions are looked up in one call.
+- **Speed:** an attention-guided fine-tuning step went from 0.19 to 0.15 s, the same as uniform-144.
 
----
+## 4. Self-supervised pre-training (the JEPA path)
 
-### Class 4: `CrossAttentionPredictor` (`quadtree_jepa.py:L257-L306`)
-**Role**: Synthesizes the target token representations given only the context tokens.
+The repository also contains the self-supervised objective the project started with: I-JEPA-style latent prediction (`QuadtreeJEPA.forward_batch`, `run_pretraining`).
 
-- **Structure (3 Transformer Blocks)**:
-  - **Block 1 (Cross-Attention)**: Target queries attend to Context encoder keys and values.
-  - **Blocks 2 & 3 (Self-Attention)**: Multi-Head Self-Attention among the predicted tokens to enforce spatial consistency and smooth lesion/feature boundaries.
-  - **MLP Regularization**: Includes `nn.Dropout(0.1)` inside the FFN to prevent trivial shortcut representations.
+- **Teacher and student.**
+  - The *teacher* is an EMA copy of the bridge **and** the encoder. It sees all tokens.
+  - The *student* sees only the context tokens, for example the coarse 70% of the tree.
+  - A cross-attention *predictor* must predict the teacher's features at the hidden (target) positions.
+- **Predictor queries:** a learned mask token plus the target *positions only*, never the target pixels. If pixels were included, the predictor could copy the answer.
+- **Masking:** two modes are mixed. Cross-scale (coarse → fine, or fine → coarse) and a random split.
+- **Loss:** `25 × cosine-distance invariance` + `25 × variance hinge` + covariance penalty. The variance and covariance terms are computed **over images** (via an expander head), not over tokens.
 
----
+**Status:** with DINOv2 and the CLS readout, SSL on 6k CUB images gave at most small gains (+1.96 for the fixed quadtree, −1.50 for uniform, frozen probe). The current results therefore fine-tune DINOv2 directly (`--eval_only --finetune`).
 
-### Class 5: `ScaleAwareAttentivePool` (`quadtree_jepa.py:L308-L350`)
-**Role**: Intelligently collapses $N=256$ multi-scale tokens into a single image embedding vector $\mathbf{h} \in \mathbb{R}^{768}$.
+## 5. Training and evaluation discipline
 
-- **Why Not Simple Mean Pooling?**:
-  In a 256-token QuadTree sequence, 180 tokens belong to coarse background (Levels 0 and 1). A simple uniform `mean(dim=1)` algebraically dilutes fine lesion/beak tokens (Levels 2 and 3) by a ratio of $3:1$.
-- **Mechanism**:
-  - Uses a learnable `[CLS]` query token.
-  - Adds a learnable `level_bias` embedding to token keys before computing attention scores:
-    $$\mathbf{k}_i = \mathbf{t}_i + \text{LevelBias}(Z_i)$$
-    $$\alpha_i = \text{Softmax}\left(\frac{\mathbf{q}_{\text{CLS}} \mathbf{k}_i^T}{\sqrt{D}}\right)$$
-    $$\mathbf{h}_{\text{pooled}} = \sum_{i=1}^{256} \alpha_i \mathbf{t}_i$$
-  - This allows the network to learn to attend heavily to Level 3 detail tokens while ignoring coarse background.
-- **V4 Fix**: Initialized `level_bias` with zeros (`nn.init.zeros_`) so the pooler starts neutral and learns scale preferences stably.
+- **Model selection on validation only.** 600 training images (3 per class, stratified, fixed seed) are held out for validation. The best epoch is chosen there, and the test set is evaluated **once**. An early pipeline picked the best epoch on test, which inflates results.
+- **Seeds.** Report at least 2 seeds. A single run's test standard error is about 0.4 points, so differences below ~1 point need several seeds.
+- **Compare at matched compute, not only matched tokens.** The adaptive tokenizer pays for the glimpse model. Uniform-144 is the compute-matched baseline for attention-100.
+- **Fine-tuning recipe.**
+  - DINOv2-B; dropout 0 (dropout 0.1 broke the pretrained features); drop-path 0.1.
+  - Layer-wise LR decay 0.75; mixup 0.2; label smoothing 0.05; 15 epochs with 2 warmup.
+  - Bridge and CLS learning rates scaled to each tensor's RMS: a fixed LR rewrote the tiny folded bridge weights by tens of percent per step.
+- **Behavioural checks** (`analysis/robustness_suite.py`) test whether the model looks at the bird rather than the background. Measured on the 256-token fine-tuned models, uniform and quadtree:
+  - **Bird alone:** −1.1 to −1.3 points.
+  - **Bird on another species' background:** −4.5 to −5.2 points, and predictions never shift toward the background's species.
+  - **Masking parts:** masking the crown or eyes costs more than masking random bird regions.
 
----
+## 6. Hands-on walk-through
 
-### Class 6: `QuadtreeJEPA` (`quadtree_jepa.py:L351-L533`)
-**Role**: Glues together the Tokenizer, Z-Bridge, Context Encoder, Target Encoder, Predictor, and Attentive Pooler.
+Run from the repository root. This runs on CPU with no downloads.
 
-- **Dual-Mode Stochastic Masking**:
-  - **50% Cross-Scale Masking (Coarse $\leftrightarrow$ Fine)**: Context receives Level 0+1 (180 tokens), target predicts Level 2+3 (76 tokens) or vice versa.
-  - **50% Spatial Block Masking**: A random spatial permutation divides tokens into 180 context tokens and 76 target tokens.
-- **`update_target_encoder(momentum)`**:
-  Performs EMA parameter update on the target encoder:
-  $$\theta_{\text{target}} \leftarrow m \cdot \theta_{\text{target}} + (1 - m) \cdot \theta_{\text{context}}$$
-- **`extract_features_batch(imgs)`**:
-  Efficiently extracts L2-normalized representations across a batch in a single forward pass.
-
----
-
-### Class 7: `QuadtreeClassifier` (`quadtree_jepa.py:L535-L582`)
-**Role**: The end-to-end downstream classifier for supervised fine-tuning.
-
-- Feeds raw images through `_tokenize_batch` $\rightarrow$ `z_bridge` $\rightarrow$ `context_encoder` $\rightarrow$ `ScaleAwareAttentivePool` $\rightarrow$ Deep MLP Head:
-  $$\text{Head}(x) = \text{Linear}(\text{Dropout}(\text{GELU}(\text{Linear}(\text{LayerNorm}(x)))))$$
-
----
-
-## 5. Complete Flow of Execution (Lifecycle)
-
-Understanding how a single training image travels through the entire pipeline:
-
-```text
-[Input Image: 3x504x504]
-        │
-        ▼ (1) Data Pipeline: CUB200Dataset
-   Safe Augmentation (RandomResizedCrop, GaussianBlur, ColorJitter)
-   [Excluded: Solarize/Equalize to prevent ruining variance map]
-        │
-        ▼ (2) QuadtreeTokenizer
-   - Gray Luminance Map -> 64x64 patches -> Top-K variance ranking
-   - Split 44 patches -> Level 1 (32x32) -> Top-K variance ranking
-   - Split 16 patches -> Level 2 (16x16) -> Top-K variance ranking
-   - Split 4 patches  -> Level 3 (8x8)
-   Output: Exactly 256 patches categorized into 4 scale levels
-        │
-        ▼ (3) ZAxisFusionBridge
-   - Level 0: 12288 -> 768 Linear Projection
-   - Level 1: 3072  -> 768 Linear Projection
-   - Level 2: 768   -> 768 Linear Projection
-   - Level 3: 192   -> 768 Linear Projection
-   - + 2D Sinusoidal Position Embeddings (X, Y)
-   - + 1D Learned Scale Embeddings (Z)
-   Output: Tensor of shape (B, 256, 768)
-        │
-        ▼ (4) Masking Engine
-   Split 256 tokens into:
-   - 180 Context Tokens
-   - 76 Target Tokens
-        │
-        ├─────────────────────────────────────────┐
-        ▼ (5a) Context Path                       ▼ (5b) Target Path
-   Context Encoder (ViT-12)                  Target Encoder (ViT-12)
-   [Gradients Tracked]                       [Frozen! No Gradients]
-        │                                         │
-        ▼ (6) Latent Feature Space                ▼
-   180 Encoded Context Tokens                76 Encoded Target Tokens
-        │                                         │
-        ▼                                         ▼
-   CrossAttentionPredictor                   Target LayerNorm
-   (Queries = Target Tokens,                      │
-    Keys/Values = Context Tokens)                 │
-        │                                         │
-        ▼                                         ▼
-   Predicted Target Tokens (76, 768)        True Target Tokens (76, 768)
-        │                                         │
-        └────────────────────┬────────────────────┘
-                             │
-                             ▼ (7) Loss Engine
-               VICReg Loss Computation:
-               - Invariance: 25.0 * MSE(Predicted, True)
-               - Variance:   25.0 * ReLU(1.0 - StdDev)
-               - Covariance:  1.0 * OffDiagonal(Cov) / 768
-                             │
-                             ▼ (8) Optimization Step
-               - Scaler.scale(Loss).backward()
-               - Clip grad norm (1.0)
-               - Scaler.step(Optimizer)
-               - EMA Cosine Update: TargetEncoder <- m * Target + (1-m) * Context
-```
-
----
-
-## 6. The Mathematical Objective Functions
-
-### 1. Invariance Term ($\mathcal{L}_{\text{inv}}$)
-Forces the predictor to accurately forecast target embeddings in latent space:
-$$\mathcal{L}_{\text{inv}} = \lambda \cdot \frac{1}{|T|} \sum_{i \in T} \|\hat{\mathbf{z}}_i - \mathbf{z}_i\|_2^2 \quad (\lambda = 25.0)$$
-
-### 2. Variance Regularization Term ($\mathcal{L}_{\text{var}}$)
-Forces representations to maintain a standard deviation of at least $\gamma = 1.0$ across the batch for every latent dimension $j \in \{1, \dots, D\}$:
-$$S_j = \sqrt{\frac{1}{N-1} \sum_{i=1}^N (\hat{z}_{i,j} - \bar{z}_j)^2 + \epsilon}$$
-$$\mathcal{L}_{\text{var}} = \mu \cdot \frac{1}{D} \sum_{j=1}^D \max(0, \gamma - S_j) \quad (\mu = 25.0)$$
-*Effect*: If all tokens collapse to the same vector, $S_j \rightarrow 0$, causing $\mathcal{L}_{\text{var}}$ to explode.
-
-### 3. Trace-Normalized Covariance Decorrelation Term ($\mathcal{L}_{\text{cov}}$)
-Decorrelates different dimensions of the latent representation to prevent informational redundancy:
-$$C = \frac{1}{N-1} \sum_{i=1}^N (\hat{\mathbf{z}}_i - \bar{\mathbf{z}})(\hat{\mathbf{z}}_i - \bar{\mathbf{z}})^T \in \mathbb{R}^{D \times D}$$
-$$\tilde{C} = \frac{C}{\text{Tr}(C) / D}$$
-$$\mathcal{L}_{\text{cov}} = \nu \cdot \frac{1}{D} \sum_{j \neq k} \tilde{C}_{j,k}^2 \quad (\nu = 1.0)$$
-*Effect*: Drives off-diagonal covariance to zero, ensuring each of the 768 dimensions encodes a distinct feature.
-
----
-
-## 7. The Evolutionary Journey & Hard-Earned Insights (V1 → V4)
-
-Understanding the mistakes and design bugs discovered throughout development will save you weeks of debugging:
-
-| Bug / Vulnerability | Where It Happened | Why It Hurt Performance | How It Was Solved (V3/V4) |
-| :--- | :--- | :--- | :--- |
-| **512 `.item()` PCIe Syncs** | `QuadtreeTokenizer` | Calling `.item()` to extract patch coordinates forced GPU to halt and synchronize with CPU 512 times per image, causing massive GPU underutilization. | Replaced with pure PyTorch tensor operations (`torch.unfold`, `torch.topk`, `torch.stack`). |
-| **Unused Scale Biases** | `ScaleAwareAttentivePool` | The `level_bias` embedding was defined but never added to keys, so the pooler treated coarse and fine tokens identically. | Activated scale bias: `keys = tokens + self.level_bias(lvl)`. |
-| **Default `level_bias` Init** | `ScaleAwareAttentivePool` | PyTorch initializes embeddings with standard deviation $\approx 1.0$. Because normalized tokens also have std $\approx 1.0$, a random offset of 1.0 scrambled the attention keys during early training. | Initialized with `nn.init.zeros_(self.level_bias.weight)`. |
-| **TrivialAugmentWide Conflict** | `CUB200Dataset` | Standard vision augmentations include `Equalize`, `AutoContrast`, and `Solarize`. These operations flatten the image histogram, making all patches have identical variance and causing QuadTree to split randomly. | Removed flattening ops; retained only variance-preserving transforms (Crop, Flip, Rotation, Translation). |
-| **Non-Deterministic Probe Caching** | Feature Extraction | Feature extraction during linear probing accidentally ran with training augmentations active, causing cached representations to vary by $\pm 3\%$ across runs. | Enforced `force_eval_transform=True` for all cached feature extraction. |
-| **Stale ViT-6 Checkpoint Loading** | `eval_knn.py` | Model was upgraded to 12 layers, but evaluation script instantiated a 6-layer ViT and loaded with `strict=False`. Half the transformer layers were silently initialized with random weights! | Audited and unified all scripts to depth=12, heads=12, mlp=2048. |
-| **Crop-Based TTA Failure** | Test-Time Augmentation | Standard TTA takes multiple crops of an image. In QuadTree, cropping shifts the variance distribution, creating completely different patch sequences that cannot be coherently averaged. | Adopted **Flip-Only TTA** (averaging horizontal flip with original image), which preserves identical variance maps. |
-
----
-
-## 8. Hands-On Code Walkthrough & Interactive Exercises
-
-To build muscle memory with this architecture, run these interactive python snippets in your environment:
-
-### Exercise 1: Inspect the Tokenizer & Budget Allocation
 ```python
 import torch
-from quadtree_jepa import QuadtreeTokenizer
+from quadtree_jepa import UniformTokenizer, ZAxisFusionBridge, batch_tokenize
+from adaptive_tokenizer import GreedyQuadtreeTokenizer
 
-# Create dummy RGB image (504x504)
-img = torch.rand(3, 504, 504).cuda()
-tokenizer = QuadtreeTokenizer(target_budget=256).cuda()
+torch.manual_seed(0)
+imgs = torch.randn(2, 3, 504, 504)                    # 2 images, already dataset-normalised
+imgs[:, :, 150:350, 150:350] *= 3                     # a "busy" region in the middle
 
-patches_by_level, positions = tokenizer(img)
+for name, tok in [("uniform 10x10", UniformTokenizer(grid=10)),
+                  ("greedy pixel-blur, 100", GreedyQuadtreeTokenizer(budget=100, scorer="pixelblur"))]:
+    bt = batch_tokenize(tok, imgs)                    # BatchTokens: patches per level + positions (B, N, 4)
+    side, count = torch.unique(bt.positions[0, :, 3].round(), return_counts=True)
+    print(f"{name:24s} tokens/image: {bt.N} | patch side px -> count: "
+          f"{dict(zip(side.int().tolist(), count.tolist()))}")
 
-print("=== QuadTree Tokenizer Output ===")
-for lvl, p in patches_by_level.items():
-    print(f"Level {lvl}: {p.shape[0]} patches of flattened dimension {p.shape[1]}")
-print(f"Positions shape: {positions.shape}")  # Should be (256, 3)
+bridge = ZAxisFusionBridge()                          # random; init_from_timm() folds in the pretrained patch conv
+tokens = bridge.forward_batch(bt)
+print("bridge output:", tuple(tokens.shape))          # (2, 100, 768): one 768-d vector per token
 ```
 
-### Exercise 2: Test the ZAxisFusionBridge
-```python
-from quadtree_jepa import ZAxisFusionBridge
+Output:
 
-bridge = ZAxisFusionBridge(embed_dim=768).cuda()
-tokens = bridge(patches_by_level, positions)
-
-print(f"Unified tokens shape: {tokens.shape}")  # Should be (256, 768)
-assert tokens.shape == (256, 768), "Token dimensions mismatch!"
+```text
+uniform 10x10            tokens/image: 100 | patch side px -> count: {50: 100}
+greedy pixel-blur, 100   tokens/image: 100 | patch side px -> count: {16: 32, 32: 8, 64: 60}
+bridge output: (2, 100, 768)
 ```
 
-### Exercise 3: Run a Forward JEPA Step
-```python
-from vit_pytorch.vit import ViT
-from quadtree_jepa import QuadtreeJEPA
+- **Uniform tokenizer:** every patch is ~50px of the original image.
+- **Greedy tokenizer:** 32 fine 16px tokens go to the busy centre, and 60 coarse 64px tokens cover the plain background.
 
-base_vit = ViT(dim=768, depth=12, heads=12, mlp_dim=2048, dim_head=64, drop_path_rate=0.1).cuda()
-model = QuadtreeJEPA(base_vit=base_vit, embed_dim=768, target_budget=256).cuda()
+Next steps:
+- Swap in `scorer="attention", glimpse_model="vit_small_patch14_reg4_dinov2.lvd142m", glimpse_size=168`. This downloads the glimpse model and runs faster on GPU.
+- Visualise the placement with `python analysis/diag_bird_focus.py`.
 
-batch_imgs = torch.rand(4, 3, 504, 504).cuda()
-pred_targets, true_targets, _, t_len = model(batch_imgs)
+## 7. Hard-earned lessons
 
-print(f"Predicted targets shape: {pred_targets.shape}")  # (4, t_len, 768)
-print(f"True targets shape:      {true_targets.shape}")  # (4, t_len, 768)
-print(f"Target token length:     {t_len}")               # 76 or 180
-```
+Each lesson is backed by a measurement in the research log or in the earlier change log.
+
+| Lesson | What happened | Fix / rule |
+|---|---|---|
+| 6k images are too few to learn features with SSL | Sept–Oct SSL runs on CUB: frozen probe 0.90–5.8%, features nearly identical across images (inter-image cosine 0.73–0.999) | Start from a pretrained backbone (ImageNet ViT-B, then DINOv2-B) and a pretrained input path |
+| A random patch embedding wastes pretrained blocks | Frozen probe 5.26% (random bridge) vs 56.77% (folded bridge) | Fold the pretrained patch conv into the bridge (Section 3.2) |
+| Positions can drown content | V6: position + scale embeddings ~1.7× larger than content; images 92–95% identical before training | Balance input scales; with the fold, content and position come from the pretrained model |
+| Anti-collapse statistics over tokens can be gamed | Token-level variance was satisfied by positional variety while all images were identical (`img_cos` 0.999) | Compute variance/covariance over images |
+| The predictor can cheat | Predictor queries containing target pixels let it copy the teacher | Queries = mask token + target positions only |
+| A shared module escapes the EMA | One bridge fed both student and teacher, so it could move both together | The teacher has its own EMA bridge |
+| A weak readout can fake an SSL gain | "+23 points from SSL" with the `mean4` readout; with CLS, +1.96 / −1.50 | Always check the conclusion under the strongest readout |
+| Selecting on test inflates results | Early fine-tuning saved the best epoch by test accuracy | Stratified validation split; test once |
+| A fixed LR can destroy small pretrained weights | Folded bridge weights (RMS ~1e-4–1e-2) were rewritten by Adam at LR 5e-5; validation 1% | Per-tensor LR scaled to weight RMS |
+| Dropout can break pretrained features | Dropout 0.1 on DINOv2: 5% train accuracy for a linear probe on CLS; 0 → 100% | Dropout 0, drop-path 0.1 |
+| Silent partial weight loading | A DINOv2 load would have dropped all LayerScale tensors without an error (old `strict=False` loader) | Loader raises on any unmapped tensor |
+| Some augmentations break variance-based scorers | Equalize/AutoContrast/Solarize flatten the luminance histogram, so splits become random | Variance-preserving augmentations only (rotate, translate, mild colour jitter) |
+| Cached features must be deterministic | Probe features once came from augmented images (±2–3 points between runs) | Eval transforms for all feature caches |
+| Frozen blocks prefer uniform tokens | Frozen probe at 256 tokens: uniform 89.26 vs fixed quadtree 88.13 (DINOv2) | Judge adaptive tokens after fine-tuning, when the blocks adapt |
+| Tricks from token-merging papers did not transfer | Merge embedding ≡ embedding the pixel overlay (linearity); merge + uncentred proportional attention collapsed the CLS probe (27.6% at 256 tokens) | Fold mode, no proportional attention |
+| Batched ≠ bit-identical in bf16 | Vectorised bridge: same tokens and fp32 embeddings, but bf16 rounding flipped 11/5794 predictions | Compare within one code path; differences under ~0.1 point are rounding |
+
+## 8. Self-check questions
+
+- Why does a 100-token adaptive model need a cheaper glimpse model than the main model to be worth it?
+- Why does the bridge fold give in-distribution tokens without any training, and why can't it work for a non-linear resize?
+- Why is `min_patch=16` and not 8 with a 14px-patch backbone?
+- What would go wrong if the JEPA predictor's queries included target pixels?
+- Why is uniform-144, not uniform-100, the fair baseline for attention-guided 100 tokens?
+- Why can a frozen probe favour uniform tokens while fine-tuning favours adaptive ones?
 
 ---
 
-## 9. Summary Checklist for Mastering the Codebase
+## Appendix: background theory
 
-- [ ] Can you explain why QuadTree decomposes images by luminance variance?
-- [ ] Can you trace how 256 tokens are mathematically routed through the 4 linear projection layers in `ZAxisFusionBridge`?
-- [ ] Do you know why `DropPath` is active on the Context Encoder but disabled on the Target Encoder?
-- [ ] Can you explain the role of each term ($\lambda=25, \mu=25, \nu=1$) in the VICReg loss function?
-- [ ] Can you describe why `ScaleAwareAttentivePool` outperforms standard `mean(dim=1)` pooling?
-- [ ] Do you understand the difference between Phase 2A (Frozen Linear Probe) and Phase 2B (End-to-End Fine-Tuning with Differential Learning Rates)?
+These sections come from the earlier knowledge bank (September 2026). They are kept because the theory is general. Where they mention project specifics (fixed K=256, VICReg weights, the V3–V5 code), those describe the older system. Section 2 of this guide describes the current one.
 
-*Happy Coding & Researching!*
+### A.1 FlashAttention-2 & FlashAttention-3
+
+#### Context & Origin
+> **Prompt / Discussion Context**:
+> When analyzing whether static vs. dynamic quadtree variance is industry standard, the user asked:
+> *"Is this industry standard or is there a way to do this dynamically? Be critical and objective."*
+> 
+> In response, the reality of modern foundation vision models (I-JEPA, DINOv2, CLIP) was explained:
+> > *"In large-scale production foundation models, nobody uses handcrafted quadtrees. The industry standard is uniform dense grids (e.g. fixed 14x14 or 16x16 patches) processed with FlashAttention-2 / FlashAttention-3. Modern GPUs achieve maximum TFLOPs on dense matrix multiplications, and dense ViTs with FlashAttention often run 3x-8x faster in wall-clock time than recursive quadtrees."*
+> 
+> This prompted the user to ask for a dedicated technical explanation of **FlashAttention-2 and 3**.
+
+---
+
+#### The Memory Hierarchy & The Memory Wall
+Standard multi-head self-attention computes:
+
+$$\text{Attention}(Q, K, V) = \text{Softmax}\left(\frac{QK^T}{\sqrt{d}}\right)V$$
+
+For a sequence of length $N$ with embedding dimension $d$:
+1. Compute $S = QK^T \in \mathbb{R}^{N \times N}$ $\rightarrow$ Write $N \times N$ matrix to GPU VRAM (High Bandwidth Memory, HBM).
+2. Compute $P = \text{Softmax}(S) \in \mathbb{R}^{N \times N}$ $\rightarrow$ Read $S$ from HBM, compute Softmax, write $P$ back to HBM.
+3. Compute $O = PV \in \mathbb{R}^{N \times d}$ $\rightarrow$ Read $P$ and $V$ from HBM, write $O$ to HBM.
+
+```
+GPU Memory Hierarchy:
+[ SRAM (Fastest on-chip cache: ~20 TB/s bandwidth, ~100-200 KB per Streaming Multiprocessor) ]
+                     ↕ (FlashAttention tiles Q, K, V entirely within SRAM)
+[ HBM / VRAM (Slow main memory: ~1-3 TB/s bandwidth, 24-80 GB capacity) ]
+```
+
+* **The Bottleneck**: GPU compute units (Tensor Cores) perform math at hundreds of TFLOPs, but waiting to read and write the $N \times N$ intermediate attention matrix across the slower memory bus causes severe compute stalling (**Memory-Bandwidth Bound**).
+
+---
+
+#### Tiling & Online Softmax Mechanics
+FlashAttention never materializes the $N \times N$ matrix in HBM. Instead, it:
+1. Loads small blocks of $Q, K, V$ into SRAM ($B_r \times d$ and $B_c \times d$).
+2. Uses the **Online Softmax Trick** to compute Softmax iteratively across tiles:
+
+$$m_{\text{new}} = \max(m_{\text{prev}}, \max(S_i)), \quad d_{\text{new}} = d_{\text{prev}} e^{m_{\text{prev}} - m_{\text{new}}} + \sum e^{S_i - m_{\text{new}}}$$
+
+$$O_{\text{new}} = \frac{d_{\text{prev}} e^{m_{\text{prev}} - m_{\text{new}}} O_{\text{prev}} + P_i V_i}{d_{\text{new}}}$$
+
+---
+
+#### FlashAttention-2 vs. FlashAttention-3 Architectural Differences
+
+| Feature | FlashAttention-1 (2022) | FlashAttention-2 (2023) | FlashAttention-3 (2024) |
+| :--- | :--- | :--- | :--- |
+| **Peak Theoretical GPU TFLOPs** | $\sim 30\% - 40\%$ | $\sim 50\% - 73\%$ (Ampere/Ada/Hopper) | **$\sim 75\% - 85\%$ (Hopper H100/H200)** |
+| **Parallelization Scheme** | Parallel over Batch & Heads | **Parallel over Sequence Length ($N$)** across Thread Blocks | Warp-Group asynchronous execution |
+| **Non-Matmul Overhead** | Frequent rescaling | Reduced non-GEMM FLOPs in backward pass | Overlapped Softmax scaling & GEMM |
+| **Hardware Primitives** | Standard CUDA Threads | Warp-level Matrix Multiply (WMMA) | **WGMMA** (Warp-Group MMA) + **TMA** (Tensor Memory Accelerator) |
+| **Precision** | FP16, BF16 | FP16, BF16 | **FP8 (Tensor Cores)** + FP16/BF16 |
+
+* **FlashAttention-2**: Solved thread-block idling for small batch sizes by parallelizing over the sequence dimension $N$, minimizing sync barriers.
+* **FlashAttention-3**: Tailored for NVIDIA Hopper architecture. Uses hardware Tensor Memory Accelerators (TMA) to prefetch subsequent tiles into SRAM asynchronously while Tensor Cores simultaneously multiply previous tiles (ping-pong pipelining).
+
+### A.2 Dimensional Representation Collapse in Non-Contrastive SSL, Trivial Global Minima, and VICReg Ratio Dynamics ($\mu / \lambda$)
+
+#### Context & Origin
+> **Prompt / Discussion Context**:
+> Following a 30-epoch self-supervised pre-training run on CUB-200-2011 where the MSE loss successfully decreased to `0.014` but the downstream frozen linear probe scored `0.81% Top-1 Accuracy` (random chance on 200 classes is $0.50\%$), the user asked:
+> *"So none of these hinder our core implementations right? Ok implement, add to mods.md and knowledge bank."*
+
+---
+
+#### The Mathematics of Non-Contrastive SSL Collapse
+
+In contrastive learning frameworks (e.g., SimCLR, MoCo, InfoNCE), representation collapse is prevented by an explicit **negative pair repulsive loss**:
+$$\mathcal{L}_{\text{InfoNCE}} = -\log \frac{\exp(\text{sim}(q, k_+) / \tau)}{\exp(\text{sim}(q, k_+) / \tau) + \sum_{i} \exp(\text{sim}(q, k_{-, i}) / \tau)}$$
+
+In non-contrastive and predictive architectures (I-JEPA, BYOL, SimSiam, VICReg), there are **no negative pairs**. The network minimizes the predictive distance:
+$$\mathcal{L}_{\text{inv}} = \|\hat{\mathbf{y}} - \mathbf{y}\|^2$$
+
+#### The Trivial Global Minimum
+Because there is no repulsive term, the loss function possesses a trivial global minimum:
+$$\forall \mathbf{x}, \quad f_{\theta}(\mathbf{x}) = \mathbf{c} \quad (\text{where } \mathbf{c} \in \mathbb{R}^d \text{ is an arbitrary constant vector})$$
+Under this condition:
+$$\hat{\mathbf{y}} = \mathbf{c}, \quad \mathbf{y} = \mathbf{c} \implies \mathcal{L}_{\text{inv}} = \|\mathbf{c} - \mathbf{c}\|^2 = \mathbf{0.0}$$
+The optimization algorithm achieves a perfect score of zero without learning any semantic visual features.
+
+---
+
+#### VICReg Anti-Collapse Regularizer & Ratio Stability ($\mu / \lambda$)
+
+To prevent dimensional collapse, VICReg (*Bardes et al., ICLR 2022*) introduces two statistical regularizers on the batch representations $Z \in \mathbb{R}^{B \times d}$:
+
+$$\mathcal{L}_{\text{total}} = \lambda \cdot s(Z, Z') + \mu \cdot v(Z) + \nu \cdot c(Z)$$
+
+1. **Invariance Loss $s(Z, Z')$**:
+   $$s(Z, Z') = \frac{1}{B} \sum_{i=1}^B \|z_i - z'_i\|_2^2$$
+2. **Hinge Variance Regularizer $v(Z)$**:
+   $$v(Z) = \frac{1}{d} \sum_{j=1}^d \max\left(0, 1 - \sqrt{\text{Var}(z_{\cdot, j}) + \epsilon}\right)$$
+   Forces the standard deviation across sample embeddings to be $\ge 1.0$ along every embedding dimension $j \in \{1, \dots, d\}$.
+3. **Covariance Decorrelation Regularizer $c(Z)$**:
+   $$c(Z) = \frac{1}{d} \sum_{i \ne j} [C(Z)]_{i, j}^2 \quad \text{where } C(Z) = \frac{1}{B - 1} \sum_{k=1}^B (z_k - \bar{z})(z_k - \bar{z})^T$$
+   Forces off-diagonal covariance terms toward zero, preventing informational redundancy (all dimensions copying each other).
+
+---
+
+#### Why the Loss Ratio Matters ($\mu / \lambda = 1.0$)
+
+The authors of VICReg empirically proved that maintaining $\lambda = \mu = \mathbf{25.0}$ ($\mu / \lambda = \mathbf{1.0}$) and $\nu = \mathbf{1.0}$ is required for mathematical stability:
+* If $\mu \ll \lambda$ (e.g. $\mu / \lambda = 0.05$ as in our earlier run), the gradient of the invariance loss $\nabla_{\theta} \mathcal{L}_{\text{inv}}$ overpowers the variance gradient by $20\times - 500\times$, allowing the network to collapse to $\sigma \rightarrow 0.03$.
+* If $\mu / \lambda = 1.0$ ($\lambda = 25, \mu = 25$), any tendency toward dimensional collapse incurs a massive $25.0 \times 1.0 = \mathbf{25.0}$ penalty, strictly forbidding constant vector collapse and maintaining maximum feature rank.
+
+### A.3 Foundational Deep Learning & Vision Transformer Glossary (The 11 Core Primitives)
+
+#### Context & Origin
+> **Prompt / Discussion Context**:
+> To establish deep first-principles mastery across all theoretical, mathematical, and algorithmic layers of the QuadTree-JEPA system, the user requested an exhaustive, rigorous breakdown of 11 fundamental concepts:
+> 
+> 1. `self attention compute/computing`
+> 2. `vit backbone(what tf is actually a backbone what does it even mean to say vit backbone)`
+> 3. `transformer&12-layer transformer( what happens in each layer, is more layers good or bad, what is the point in multiple layers, what happens if you have multiple layers)`
+> 4. `the 3 in Image(3,512,512)`
+> 5. `top k selection`
+> 6. `patches by level dictionary and what each number is`
+> 7. `tensor,tensor shape`
+> 8. `embedding dimension`
+> 9. `grouped linear projections`
+> 10. `2D continuous spatial embedding`
+> 11. `1D discrete scale embedding`
+
+---
+
+#### A.3.1 Tensors, Dimensions, and Tensor Shapes
+
+A **tensor** is the universal mathematical data structure of deep learning. It is an $N$-dimensional numerical array that generalizes scalars, vectors, and matrices:
+- **0D Tensor (Rank 0)**: Scalar (a single number, e.g. `loss = 0.014`).
+- **1D Tensor (Rank 1)**: Vector (a 1D list of numbers, e.g. `scale_embedding = [0.12, -0.45, ..., 0.88]`, shape: `(768,)`).
+- **2D Tensor (Rank 2)**: Matrix (a table of rows and columns, e.g. `weight_matrix`, shape: `(768, 768)`).
+- **3D Tensor (Rank 3)**: A volume or sequence of vectors (e.g. `token_sequence`, shape: `(B, N, D) = (20, 256, 768)`).
+- **4D Tensor (Rank 4)**: A batch of image volumes (e.g. `image_batch`, shape: `(B, C, H, W) = (20, 3, 504, 504)`).
+
+#### Memory Layout & Strides
+In physical GPU VRAM, memory is strictly a flat 1-dimensional line of bytes. A tensor shape `(20, 256, 768)` is an abstraction maintained by **strides**: the number of memory addresses the GPU must skip to move one step along each dimension:
+$$\text{Memory Address}(b, n, d) = \text{Base} + b \times (256 \times 768) + n \times (768) + d \times (1)$$
+When tensors are **contiguous**, CUDA threads read consecutive 32-bit floats in parallel memory bursts (coalesced memory access), maximizing hardware memory bandwidth.
+
+---
+
+#### A.3.2 The "3" in Image(3, 512, 512) — RGB Color Channels
+
+In computer vision, raw digital images are represented as tensors of shape `(C, H, W)`:
+- $C = 3$: Number of color channels (**Red, Green, Blue**).
+- $H = 512$: Height in spatial pixels.
+- $W = 512$: Width in spatial pixels.
+
+#### Why Exactly 3?
+The number 3 reflects **human biological trichromacy** and the physics of digital imaging sensors:
+1. **Biological Origin**: The human retina has three types of cone photoreceptor cells sensitive to short (blue, ~420 nm), medium (green, ~534 nm), and long (red, ~564 nm) wavelengths of electromagnetic radiation.
+2. **Camera Bayer Filters**: Camera sensors use a Bayer color filter array placed over a grid of photodiodes to measure photon counts across these three spectral bands.
+3. **Data Representation**: An image `(3, 512, 512)` is physically **three distinct $512 \times 512$ numerical matrices stacked on top of each other**:
+   - Channel 0: Red photon intensity per pixel ($0.0$ to $1.0$ normalized).
+   - Channel 1: Green photon intensity per pixel.
+   - Channel 2: Blue photon intensity per pixel.
+   - Total pixel values: $3 \times 512 \times 512 = 786,432$ floating-point numbers per image.
+
+---
+
+#### A.3.3 What is a "Backbone" and Why Do We Call It That?
+
+In machine learning architecture, the **Backbone** refers to the central, task-agnostic neural engine responsible for extracting general visual representations from raw input data.
+
+```
+                    ┌─────────────────────────┐
+                    │ Raw Input: (3, 504, 504)│
+                    └────────────┬────────────┘
+                                 │
+                                 ▼
+   ╔═════════════════════════════════════════════════════╗
+   ║               THE "BACKBONE" (ViT-Base)             ║
+   ║                                                     ║
+   ║   12-Layer Transformer Blocks (D=768, Heads=12)     ║
+   ║   Extracts general-purpose visual features:         ║
+   ║   - Edges, textures, contours, 3D parts, semantics   ║
+   ╚═════════════════════════════════════════════════════╝
+                                 │
+                 Output Features: (B, 256, 768)
+                                 │
+        ┌────────────────────────┼────────────────────────┐
+        ▼                        ▼                        ▼
+  [ HEAD A ]               [ HEAD B ]               [ HEAD C ]
+Classification Head     JEPA Predictor Head     Detection / Bounding Box
+(Linear probe: 200 cls) (Predicts masked tokens)(Locates objects in scene)
+```
+
+#### Why the Anatomy Metaphor?
+Just as a biological vertebrate's **backbone (spinal column)** supports the entire skeletal structure and connects to various interchangeable limbs (arms, legs, wings), a deep learning **backbone** provides the structural representation upon which interchangeable **heads** are mounted:
+- You keep the exact same backbone and swap the head:
+  - Attach a `Linear(768, 200)` head $\to$ Bird classifier.
+  - Attach a `Linear(768, 18)` head $\to$ Plant leaf disease classifier.
+  - Attach a 3-layer cross-attention transformer $\to$ Self-supervised JEPA predictor.
+- This decoupling allows the backbone to be pre-trained once and reused across dozens of distinct downstream tasks.
+
+---
+
+#### A.3.4 Self-Attention Compute & Mechanics ($\mathcal{O}(N^2)$ Complexity)
+
+Self-attention allows every token in an image to dynamically interact with and gather information from every other token, regardless of spatial distance.
+
+```
+Given Token Sequence: X in R^(N x D)  (e.g. N=256, D=768)
+
+Step 1: Linear Projections into Q, K, V
+        Q = X * W_Q    (Query: "What am I looking for?")
+        K = X * W_K    (Key:   "What information do I contain?")
+        V = X * W_V    (Value: "What raw features do I pass along?")
+
+Step 2: Pairwise Dot-Product Attention Matrix (O(N^2))
+        S = (Q * K^T) / sqrt(d_k)   ---> Shape: (N, N) = (256, 256) = 65,536 interactions!
+
+Step 3: Row-Wise Softmax Normalization
+        A = Softmax(S, dim=-1)      ---> Every row sums to 1.0 (Attention weights)
+
+Step 4: Weighted Aggregation of Values
+        Output = A * V              ---> Shape: (N, D)
+```
+
+#### Why Attention is $\mathcal{O}(N^2)$ (The Quadratic Bottleneck)
+In convolution, computing an output pixel takes $\mathcal{O}(K^2)$ operations where $K=3$ (independent of image size).
+In self-attention:
+- Every token $i \in \{1, \dots, N\}$ must compute a dot product with every token $j \in \{1, \dots, N\}$.
+- For $N = 256$ tokens: $256 \times 256 = \mathbf{65,536}$ attention scores.
+- For $N = 1,024$ tokens: $1,024 \times 1,024 = \mathbf{1,048,576}$ attention scores ($16\times$ more compute for $4\times$ the tokens!).
+- For $N = 4,096$ tokens: $4,096 \times 4,096 = \mathbf{16,777,216}$ attention scores ($256\times$ more compute!).
+This is why QuadTree-JEPA uses a **fixed budget of $K=256$ tokens**: it bounds the quadratic attention matrix to a constant $65,536$ operations per head per layer, preventing GPU memory exhaustion.
+
+---
+
+#### A.3.5 Transformers & 12-Layer Transformer Hierarchies
+
+A 12-layer Vision Transformer (ViT-Base) stacks 12 identical computational blocks in series. Each block consists of:
+1. **Pre-Layer Normalization 1**: Normalizes feature activations to zero mean and unit variance.
+2. **Multi-Head Self-Attention (MHSA)**: Global inter-token communication across 12 attention heads ($d_h = 768 / 12 = 64$).
+3. **Residual Skip Connection 1**: $\mathbf{x}' = \mathbf{x} + \text{MHSA}(\text{LN}_1(\mathbf{x}))$.
+4. **Pre-Layer Normalization 2**: Stabilizes activations before the MLP.
+5. **Multi-Layer Perceptron (MLP / FFN)**: Two linear layers expanding $768 \to 3072 \to 768$ with GELU activation, performing non-linear feature synthesis on each token independently.
+6. **Residual Skip Connection 2**: $\mathbf{x}_{\text{out}} = \mathbf{x}' + \text{MLP}(\text{LN}_2(\mathbf{x}'))$.
+
+```
+[ Input Tokens: (B, 256, 768) ]
+       │
+       ▼
+ ┌─────────────┐
+ │   Layer 1   │ ──> Low-Level Features: High-frequency edges, color contrasts, local gradients
+ └──────┬──────┘
+        │
+ ┌─────────────┐
+ │ Layers 2-4  │ ──> Texture Primitives: Repetitive patterns, feather barbules, leaf venation
+ └──────┬──────┘
+        │
+ ┌─────────────┐
+ │ Layers 5-8  │ ──> Object Sub-Assemblies: Beaks, claws, eye-rings, fungal lesions, margins
+ └──────┬──────┘
+        │
+ ┌─────────────┐
+ │ Layers 9-11 │ ──> High-Level Gestalt: Whole-body anatomy, bird posture, multi-scale relations
+ └──────┬──────┘
+        │
+ ┌─────────────┐
+ │  Layer 12   │ ──> Task-Specific Semantics: Species-distinguishing fine-grained features
+ └──────┬──────┘
+        │
+        ▼
+[ Output Features: (B, 256, 768) ]
+```
+
+#### Is Having More Layers Good or Bad?
+- **Benefits of Depth**:
+  - **Hierarchical Abstraction**: Just as human visual cortex processes V1 (edges) $\to$ V2 (textures) $\to$ V4 (shapes) $\to$ IT (object identity), depth enables exponential expressive power that shallow networks cannot replicate with the same parameter count.
+  - **Compositionality**: A 12-layer model can compose 12 sequential rounds of relational reasoning between distant tokens.
+- **Drawbacks & Trade-offs**:
+  - **Data Hunger**: Each layer adds parameters (~7M per layer in ViT-B). More layers require exponentially more training data to prevent overfitting.
+  - **Memory & Latency**: Forward and backward passes require storing intermediate activation tensors for all 12 layers, increasing VRAM consumption.
+  - **Vanishing/Exploding Gradients**: Mitigated in modern ViTs through Pre-LayerNorm and residual connections, but training 24+ layers still requires careful learning rate warmup and stochastic depth (DropPath).
+
+---
+
+#### A.3.6 Embedding Dimension ($D = 768$)
+
+The **embedding dimension** $D = 768$ is the length of the continuous numerical vector that represents every individual token.
+- Regardless of whether a patch originated from a coarse $64 \times 64$ region or a microscopic $8 \times 8$ region, it is projected into a vector of exactly **768 floating-point numbers**:
+  $$\mathbf{t}_i = [e_1, e_2, e_3, \dots, e_{768}] \in \mathbb{R}^{768}$$
+
+#### Geometric Meaning in Latent Space
+This vector represents a coordinate in a **768-dimensional geometric space**:
+- If two tokens describe similar visual concepts (e.g., two patches showing black wing feathers from different birds), their vectors point in nearly identical directions:
+  $$\text{Cosine Similarity}(\mathbf{t}_A, \mathbf{t}_B) = \frac{\mathbf{t}_A \cdot \mathbf{t}_B}{\|\mathbf{t}_A\| \|\mathbf{t}_B\|} \approx 0.92$$
+- If two tokens describe unrelated concepts (e.g., a blue sky patch vs. a sharp beak tip), their vectors are nearly orthogonal:
+  $$\text{Cosine Similarity}(\mathbf{t}_{\text{sky}}, \mathbf{t}_{\text{beak}}) \approx 0.05$$
+- $D = 768$ is the standard "Base" dimension established by BERT and ViT-Base, providing sufficient capacity to simultaneously encode color, texture, spatial position, and scale semantics without excessive computational cost.
+
+---
+
+#### A.3.7 Vectorized Top-$k$ Selection on CUDA
+
+In QuadTree tokenization, we must identify which patches contain the highest visual complexity (variance) to subdivide them into finer quadrants.
+
+```
+Given 64 Level 0 Patches:
+Variance Array: [0.02, 0.45, 0.11, 0.89, 0.03, 0.72, ..., 0.15] (64 values)
+
+Sequential CPU Way (Slow):
+Python loop -> sort() on CPU -> 64 host-to-device PCIe sync stalls (130 ms)
+
+Vectorized CUDA Top-K (Ultra-Fast):
+torch.topk(variances, k=20, dim=-1) in 1 parallel GPU kernel (0.05 ms)
+Output:
+  topk_values:  [0.89, 0.72, 0.45, ...] (20 highest variance values)
+  topk_indices: [3,    5,    1,    ...] (exact spatial coordinates to subdivide)
+```
+
+By executing `torch.topk` directly on GPU tensors:
+- The GPU uses a **parallel bitonic selection network** across thousands of CUDA cores.
+- The selection completes in $0.05\text{ ms}$ without a single CPU-GPU synchronization barrier (`.item()` calls eliminated).
+
+---
+
+#### A.3.8 The `patches_by_level` Dictionary & Token Budget Numbers
+
+In `VectorizedQuadTreeTokenizer`, the output is packaged as a dictionary of tensors grouping patches by hierarchical level:
+
+```python
+patches_by_level = {
+    '0': Tensor(B,  20, 3, 64, 64),  # Level 0 (Coarse Macro Scale)
+    '1': Tensor(B, 160, 3, 32, 32),  # Level 1 (Intermediate Scale)
+    '2': Tensor(B,  60, 3, 16, 16),  # Level 2 (Fine Feature Scale)
+    '3': Tensor(B,  16, 3,  8,  8),  # Level 3 (Microscopic Detail Scale)
+}
+```
+
+#### The Exact Token Budget Math ($20 + 160 + 60 + 16 = 256$)
+
+| Level | Patch Spatial Size | Total Patches in Budget | Role in Representation | Visual Analogy |
+| :---: | :---: | :---: | :--- | :--- |
+| **0** | $64 \times 64$ pixels | **20 tokens** | Global scene layout, background sky, foliage, broad context | Panoramic view |
+| **1** | $32 \times 32$ pixels | **160 tokens** | Major anatomical structures, bird body, wings, branches | Standard photo |
+| **2** | $16 \times 16$ pixels | **60 tokens** | High-detail zones: head, wing bars, tail feathers, leaf lesions | Zoom lens |
+| **3** | $8 \times 8$ pixels | **16 tokens** | Micro-diagnostic focal points: beak tip, eye-ring, fungal spores | Macro / Microscope |
+| **TOTAL** | — | **256 tokens** | **Guaranteed fixed sequence length for batched GPU GEMMs** | **Complete Multi-Scale Budget** |
+
+#### Why Group by Level in a Dictionary?
+Patches at Level 0 have $64 \times 64 \times 3 = 12,288$ numbers, while Level 3 patches have $8 \times 8 \times 3 = 192$ numbers. You cannot store them in a single rectangular matrix without ragged padding.
+Grouping them into a dictionary allows the GPU to run **one batched matrix multiplication per level**, perfectly matching hardware tensor dimensions.
+
+---
+
+#### A.3.9 Grouped Linear Projections (GEMMs)
+
+Once patches are grouped by level, the `ZAxisFusionBridge` converts them into the unified embedding dimension $D = 768$ using **General Matrix Multiplies (GEMMs)**:
+
+```
+Level 0:  [B,  20, 12288]  x  [12288, 768]  --->  [B,  20, 768]  (1 Batched GEMM)
+Level 1:  [B, 160,  3072]  x  [ 3072, 768]  --->  [B, 160, 768]  (1 Batched GEMM)
+Level 2:  [B,  60,   768]  x  [  768, 768]  --->  [B,  60, 768]  (1 Batched GEMM)
+Level 3:  [B,  16,   192]  x  [  192, 768]  --->  [B,  16, 768]  (1 Batched GEMM)
+```
+
+Instead of running 256 individual projection operations in a slow Python loop, the GPU executes **exactly 4 large, contiguous, hardware-accelerated GEMMs** on its Tensor Cores, followed by a single concatenation along the sequence dimension:
+$$\mathbf{T}_{\text{projected}} = \text{Concat}(\mathbf{T}_0, \mathbf{T}_1, \mathbf{T}_2, \mathbf{T}_3) \in \mathbb{R}^{B \times 256 \times 768}$$
+
+---
+
+#### A.3.10 2D Continuous Spatial Embeddings (Normalized Sinusoids)
+
+In standard ViTs, patches sit on a rigid $14 \times 14$ grid, so models use a simple lookup table with 196 discrete learnable vectors (`pos_embed[0]` through `pos_embed[195]`).
+
+In QuadTree tokenization, **patches do not sit on a fixed grid**: an $8 \times 8$ Level 3 patch can appear at any continuous coordinate $(x, y) \in [0.0, 1.0]$. A discrete table cannot represent arbitrary continuous coordinates.
+
+#### The Continuous Fourier / Sinusoidal Formulation
+We map continuous coordinates $(x_i, y_i) \in [0, 1]^2$ into multi-frequency sinusoidal wave functions (analogous to NeRF positional encodings and Vaswani transformers):
+
+$$\mathbf{E}_{\text{spatial}}(x, y) = \left[ \sin\left(\frac{x}{10000^{2j/d_s}}\right), \cos\left(\frac{x}{10000^{2j/d_s}}\right), \sin\left(\frac{y}{10000^{2j/d_s}}\right), \cos\left(\frac{y}{10000^{2j/d_s}}\right) \right]_{j=0}^{d_s / 4 - 1}$$
+
+- Low frequencies encode global image quadrants (top-left vs. bottom-right).
+- High frequencies encode precise millimeter-level spatial offsets.
+- This gives every token an exact, continuous mathematical fingerprint of its physical location in the image.
+
+---
+
+#### A.3.11 1D Discrete Scale Embeddings ($Z$-Scale Axis)
+
+While 2D spatial embeddings tell the model **where** a patch is located in $(x, y)$, they do not tell the model **how much it has been magnified**.
+
+A $16 \times 16$ pixel region from a Level 3 patch contains microscopic details, whereas a $16 \times 16$ region inside a Level 0 patch contains macroscopic scene elements.
+
+#### The $Z$-Scale Embedding
+We introduce an explicit **scale axis embedding**:
+$$\mathbf{E}_{\text{scale}} \in \mathbb{R}^{4 \times 768}$$
+A dedicated learnable vector is assigned to each discrete scale level $z \in \{0, 1, 2, 3\}$:
+- $\mathbf{e}_{\text{scale}}^{(0)}$: Identifies coarse $64 \times 64$ tokens.
+- $\mathbf{e}_{\text{scale}}^{(1)}$: Identifies medium $32 \times 32$ tokens.
+- $\mathbf{e}_{\text{scale}}^{(2)}$: Identifies fine $16 \times 16$ tokens.
+- $\mathbf{e}_{\text{scale}}^{(3)}$: Identifies microscopic $8 \times 8$ tokens.
+
+#### The Complete Token Assembly
+Every token entering the Transformer is the sum of its projected visual content, its continuous 2D position, and its discrete 1D scale tag:
+$$\mathbf{t}_i = \mathbf{t}_{\text{proj}}^{(i)} + \mathbf{E}_{\text{spatial}}(x_i, y_i) + \mathbf{E}_{\text{scale}}(z_i)$$
+The Transformer attention heads can now attend based on **content** ("find feather patterns"), **location** ("look near the top of the head"), and **scale** ("compare wide overview with microscopic detail").

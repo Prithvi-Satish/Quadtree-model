@@ -20,6 +20,24 @@ Tags: **[M]** measured · **[I]** inferred · **[H]** hypothesis (untested).
 
 ---
 
+## Before 2026-10-14 — summary of the August–September (V1–V5) work
+Condensed from the retired `mods.md` change log (full text in git history, commit `e46914c`). Figures are as that log reported them; most were not re-verified.
+- **Aug 30–31 (plant, V1):** multi-scale tokens, VICReg-style loss, 3-layer predictor, 18-class plant dataset (25,283 images). Plant result 90.65% acc / 88.22% macro F1 from the recursive threshold tokenizer (see Current state for the attribution caveat).
+- **Sep 3–4 (V2/V3):**
+  - Built: the fixed-quota quadtree (20/160/60/16), attentive pooler with level biases, class-balanced loss, cross-scale masking, multi-layer readout, the vectorised fixed-quota tokenizer and bridge, ViT depth 12.
+  - Fixed: a fatal `QuadtreeClassifier` bug for batch > 1.
+- **Sep 7 (V4 audit), bugs found:**
+  - Probe features were cached with training augmentations.
+  - Equalize/AutoContrast/Solarize flattened the luminance histogram, so variance splits became random.
+  - The level-bias init was too large.
+  - Fixes and additions: DropPath, flip-only TTA, SSL LR warmup, EMA momentum schedule.
+- **Sep 17–18 (V5):**
+  - Added: LLRD, mixup 0.2, 10-crop TTA, label smoothing 0.05.
+  - SSL collapsed: 100-epoch CUB probe 5.82%, inter-image cosine 0.73–0.93.
+  - Added `--skip_ssl_ckpt`. Diagnosed the randomly initialised bridge as the reason pretrained blocks gave ~5% (V5-07); this led to the V7 timm-folded bridge.
+
+---
+
 ## 2026-10-14 — Full repository audit
 
 ### Codebase map
@@ -46,7 +64,7 @@ Tags: **[M]** measured · **[I]** inferred · **[H]** hypothesis (untested).
 **Reading the numbers.**
 - Invariance loss as logged: `inv = 25·(2−2cos)/768` ⇒ `cos = 1 − 15.36·inv`. Logged 0.04–0.06 ⇒ mean pred/target cosine 0.08–0.39 **[M→I]**.
 - Macro precision 0.02% with recall 0.88% ⇒ the probe predicts only ~4 classes ⇒ nearly identical features for every image **[I]**.
-- Random-init bridge gives ~5% (Run 1, mods.md V5-07); trained gives 0.90%. Training *removes* image information rather than merely failing to add it **[I]**.
+- Random-init bridge gives ~5% (Run 1, V5-07 in the retired mods.md; summary above); trained gives 0.90%. Training *removes* image information rather than merely failing to add it **[I]**.
 
 **Mechanisms (ranked).**
 - **D1 Predictor copy shortcut** — `quadtree_jepa.py:433, 473`: `predictor(context_out, target_in)`; queries contain target patch content, so the predictor can reproduce the teacher's output without using context. Raising the invariance weight strengthens this. **[I]**
@@ -712,3 +730,16 @@ Older entries quote pre-restructure paths. They map as follows:
 - Core modules and entry points stay at the root, so all training commands are unchanged: `quadtree_jepa.py`, `adaptive_tokenizer.py`, `train_and_evaluate_cub.py`, `train_and_evaluate_jepa.py`.
 - Root `LICENSE` is now the project's MIT licence. The vendored lucidrains `vit_pytorch` keeps its own MIT licence at `vit_pytorch/LICENSE`.
 - Removed the unused upstream `images/`.
+
+---
+
+## 2026-10-17 — Documentation consolidated (9 → 4 Markdown files)
+- **New `docs/LEARNING_GUIDE.md`:** written for the current system (attention-guided greedy quadtree, fold bridge, DINOv2, CLS readout, eval discipline, lessons table, verified CPU walk-through). It keeps only the general-theory sections of the old knowledge bank: FlashAttention, SSL collapse/VICReg, glossary.
+- **Removed as obsolete:**
+  - `CONTEXT.md`: Sept plant-V3 agent quickstart, superseded by `RESEARCH_AGENT_PROMPT.md` and this log.
+  - `mods.md`: V1–V5 change log, summarised above.
+  - `knowledgebank.md` and the old `LEARNING_GUIDE.md`: they described the V2–V5 system and included claims later overturned (mean4 readout, VICReg λ, flip-only TTA, plant results).
+  - `MASTER_PREPRINT_PROMPT.md`: described the old method and plant claims.
+  - `PREPRINT_GUIDE.md`: its build steps moved into `README.md`.
+- **Remaining Markdown:** `README.md`, `docs/RESEARCH_LOG.md`, `docs/LEARNING_GUIDE.md`, `docs/RESEARCH_AGENT_PROMPT.md`.
+- **Still stale:** `preprint/main.tex` describes the plant-era system; it needs a rewrite around the CUB results.

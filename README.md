@@ -26,7 +26,7 @@ All runs share one recipe: 15 epochs, best epoch selected on a 600-image validat
 
 **Behavioural checks:** at 100 tokens, 98% of the fine tokens land on the bird and 53% on the head, which covers 6.6% of the image (`analysis/diag_bird_focus.py`). Background-swap and part-masking tests are in `analysis/robustness_suite.py`.
 
-Full experimental history, including negative results, is in [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md).
+Full experimental history, including negative results, is in [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md). For how the system works, start with [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md).
 
 ## Repository layout
 
@@ -40,7 +40,7 @@ Full experimental history, including negative results, is in [docs/RESEARCH_LOG.
 ├── scripts/                    # Dataset downloaders, GPU monitor
 ├── legacy/                     # Plant-era / pre-DINOv2 scripts, kept for reference (not re-validated)
 ├── tests/                      # Upstream vit-pytorch unit test
-├── docs/                       # Research log, agent prompt, learning guide, knowledge bank, preprint guide, dossier
+├── docs/                       # RESEARCH_LOG.md, LEARNING_GUIDE.md, RESEARCH_AGENT_PROMPT.md, project dossier (.docx)
 ├── preprint/                   # LaTeX draft (main.tex, references.bib)
 ├── logs/                       # Training / evaluation logs for the reported runs (UTF-16, written by PowerShell Tee-Object)
 ├── plots/                      # Figures
@@ -76,6 +76,21 @@ Run the attention-guided arm, 100 tokens, seed 1:
 ```
 
 For the uniform baselines, replace the tokenizer flags with `--tokenizer uniform --token_budget 100` (or `144`, `256`). See `python train_and_evaluate_cub.py --help` for SSL pre-training, frozen probes, distillation and the other ablations.
+
+## Preprint
+
+`preprint/main.tex` and `references.bib` are an **outdated draft**. They describe the September plant-pathology system and its 90.65% plant result, which came from older code. The draft does not yet reflect the CUB results above, and needs rewriting before use.
+
+To compile it:
+- **Overleaf:** upload both files.
+- **Locally:**
+  ```bash
+  cd preprint
+  pdflatex main
+  bibtex main
+  pdflatex main
+  pdflatex main
+  ```
 
 ## Licence
 
