@@ -1,0 +1,20 @@
+Loading pre-trained weights from 'vit_base_patch14_dinov2.lvd142m'...
+--> Successfully transferred 170 pre-trained weight tensors into ViT backbone!
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+=== c1_dino_uniform_ft (uniform) — 5794 test images ===
+original             n= 5794  top1  89.09  top5  97.96  group  96.55
+bird_only            n= 5794  top1  87.83  top5  97.12  group  95.84
+swapped_bg           n= 5794  top1  84.60  top5  96.03  group  93.22  | predicted donor species  0.26%
+habitat_box          n= 5794  top1   6.01  top5  17.47  group  15.69
+habitat_silhouette   n= 5794  top1  10.18  top5  27.39  group  19.64
+mask_beak            n= 5776  top1  86.53  top5  97.13  group  95.01  | paired drop vs original +2.56 pts
+mask_eyes            n= 5623  top1  82.84  top5  96.19  group  93.26  | paired drop vs original +6.40 pts
+mask_crown           n= 5774  top1  82.58  top5  96.09  group  92.71  | paired drop vs original +6.58 pts
+mask_throat          n= 5720  top1  86.00  top5  96.96  group  94.70  | paired drop vs original +3.18 pts
+mask_breast_belly    n= 5497  top1  87.59  top5  97.67  group  96.09  | paired drop vs original +1.55 pts
+mask_wings           n= 5633  top1  88.37  top5  97.66  group  96.17  | paired drop vs original +0.71 pts
+mask_legs            n= 4824  top1  88.31  top5  97.53  group  96.54  | paired drop vs original +1.04 pts
+mask_tail            n= 5397  top1  88.55  top5  97.83  group  96.46  | paired drop vs original +0.50 pts
+ctrl_background      n= 5383  top1  89.04  top5  97.99  group  96.60  | paired drop vs original +0.02 pts
+ctrl_bird            n= 5794  top1  87.97  top5  97.55  group  95.89  | paired drop vs original +1.12 pts

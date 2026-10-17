@@ -717,7 +717,7 @@ def _mixup_batch(imgs, labels, alpha=0.2, num_classes=200):
 
 def stratified_val_split(labels, frac, seed=1234):
     """Per-class random split of indices (fixed seed). Returns (train_idx, val_idx).
-    Same procedure as select_epoch_val.py."""
+    Same procedure as analysis/select_epoch_val.py."""
     g = torch.Generator().manual_seed(seed)
     val = []
     for c in labels.unique():

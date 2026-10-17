@@ -1,79 +1,83 @@
-# QuadTree-JEPA: Hierarchical Multi-Scale Self-Supervised Vision Transformer
+# QuadTree-JEPA: Adaptive Quadtree Tokens for Vision Transformers
 
-A high-performance implementation of **QuadTree Joint-Embedding Predictive Architecture (QuadTree-JEPA)** for fine-grained multi-scale visual representation learning.
+A Vision Transformer usually splits every image into the same uniform grid of patches. This project instead gives each image an **adaptive quadtree token budget**:
+- A small, frozen "glimpse" ViT decides where to look.
+- Patches covering the object, and especially its discriminative parts, are split into fine tokens.
+- Background stays coarse.
 
----
+The tokens are embedded into a pretrained DINOv2 ViT-B through a bridge that **folds the patch embedding**, so the pretrained backbone can read variable-size patches without retraining it from scratch. The repository also contains the JEPA self-supervised pre-training path the project started from.
 
-## 🌟 Key Architectural Features (V2)
+Benchmark: **CUB-200-2011** fine-grained bird classification (200 species).
 
-1. **Hybrid Relative-Variance & Quantile-Budget Tokenization**:
-   - Contrast-invariant quadtree patch subdivision ($\sigma^2_{\text{patch}} / \sigma^2_{\text{image}}$) with top-$K$ priority allocation ($K = 256$ tokens) for deterministic GPU Tensor Core acceleration.
-2. **Multi-Scale Z-Axis Fusion Bridge**:
-   - Grouped Batched GEMM projections with 2D spatial + 1D scale sinusoidal position embeddings across Levels 0 ($64 \times 64$), 1 ($32 \times 32$), 2 ($16 \times 16$), and 3 ($8 \times 8$).
-3. **Scale-Aware Attentive Pooling**:
-   - Replaces uniform average pooling with learnable query cross-attention, ensuring fine-grained disease lesions are prioritized over coarse background foliage.
-4. **Deep Residual Classifier Head**:
-   - Non-linear 2-layer classifier head with LayerNorm, GELU, and Dropout (0.2).
-5. **Class-Balanced Weighted Loss & Label Smoothing (0.1)**:
-   - Mitigates dataset frequency imbalance across 18 classes and prevents overconfidence on ambiguous boundaries.
-6. **VICReg Variance & Trace-Regularized Covariance Decorrelation**:
-   - Prevents representation collapse and forces latent dimensions to be mutually orthogonal.
+## Results (CUB-200-2011, fine-tuned DINOv2-B, test set)
 
----
+All runs share one recipe: 15 epochs, best epoch selected on a 600-image validation split taken from train, test evaluated once with a single view. Means are over 2 seeds unless noted.
 
-## 📁 Repository Structure
+| Tokenizer | Tokens | GMACs (incl. glimpse) | Test top-1 (seed 1 / seed 2) | **Mean** |
+|---|---|---|---|---|
+| Uniform 10×10 | 100 | 9.0 | 84.76 / 85.71 | 85.24 |
+| **Attention-guided quadtree** (ViT-S/14 glimpse @168px) | 100 | 12.4 | 88.54 / 88.49 | **88.52** |
+| Uniform 12×12 (compute-matched) | 144 | ~13.2 | 87.80 / 88.06 | 87.93 |
+| Uniform 16×16 (1 run) | 256 | 23.65 | 89.09 | 89.09 |
+
+- **Same token count:** +3.28 points over uniform-100.
+- **Same compute:** +0.59 over uniform-144. This is modest: validation favours uniform-144, and a single run's test standard error is about 0.4 points.
+- **vs. 256 tokens:** within 0.6 points of uniform-256 at about half the compute.
+
+**Behavioural checks:** at 100 tokens, 98% of the fine tokens land on the bird and 53% on the head, which covers 6.6% of the image (`analysis/diag_bird_focus.py`). Background-swap and part-masking tests are in `analysis/robustness_suite.py`.
+
+Full experimental history, including negative results, is in [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md).
+
+## Repository layout
 
 ```
-├── quadtree_jepa.py              # Core V2 Architecture (Tokenizer, Bridge, JEPA, Pooler, Classifier)
-├── train_and_evaluate_cub.py    # Dedicated CUB-200-2011 Training & Evaluation Pipeline
-├── train_and_evaluate_jepa.py   # Plant Pathology Training & Evaluation Pipeline
-├── benchmark_label_efficiency.py # Label-Efficiency Benchmark (Supervised ViT vs. QuadTree-JEPA)
-├── eval_knn.py                   # k-NN Feature Quality Benchmark
-├── eval_benchmark_fast.py        # Fast Benchmark Evaluator over Cached Embeddings
-├── finetune_fast.py              # Batched End-to-End Discriminative Fine-Tuning
-├── download_cub_dataset.py       # CUB-200-2011 Dataset Downloader & Verifier (11.8k images)
-├── download_plant_dataset.py     # Plant Pathology Dataset Downloader (18 Classes, 25k+ Images)
-├── verify_modifications.py       # Comprehensive 10-Point Architecture Test Suite
-├── test_full_pipeline.py         # Full Pipeline Dry-Run Integration Test
-├── mods.md                       # Living Roadmap & Modifications Tracker (V1 & V2)
-├── knowledgebank.md              # In-Depth Theoretical Reference & Context Bank
-├── plots/                        # Generated figures, confusion matrices, and comparison plots
-├── checkpoints/
-│   ├── cub/                      # CUB-200 weights & feature caches
-│   └── plant/                    # Plant pathology weights & feature caches
-└── data/
-    ├── cub_200_2011/             # CUB-200 bird species dataset
-    └── plant_dataset/            # 18-class plant leaf dataset
+├── quadtree_jepa.py            # Core: tokenizers, Z-axis fusion bridge, JEPA model, classifier, batched tokens
+├── adaptive_tokenizer.py       # Greedy score-driven quadtree (variance / pixelblur / feature / attention scorers)
+├── train_and_evaluate_cub.py   # Main CUB-200 entry point: SSL pre-training, frozen probe, fine-tuning
+├── train_and_evaluate_jepa.py  # Plant-pathology pipeline (earlier phase of the project)
+├── vit_pytorch/                # Vendored lucidrains/vit-pytorch (MIT), with LayerScale + attention-bias support in vit.py
+├── analysis/                   # Diagnostics: bird/head focus, robustness suite, bridge transfer, epoch selection, summaries
+├── scripts/                    # Dataset downloaders, GPU monitor
+├── legacy/                     # Plant-era / pre-DINOv2 scripts, kept for reference (not re-validated)
+├── tests/                      # Upstream vit-pytorch unit test
+├── docs/                       # Research log, agent prompt, learning guide, knowledge bank, preprint guide, dossier
+├── preprint/                   # LaTeX draft (main.tex, references.bib)
+├── logs/                       # Training / evaluation logs for the reported runs (UTF-16, written by PowerShell Tee-Object)
+├── plots/                      # Figures
+├── data/                       # Datasets (git-ignored)
+└── checkpoints/                # Model weights and feature caches (git-ignored)
 ```
 
----
+Run every script from the **repository root**. Scripts in `analysis/` and `legacy/` locate the root themselves.
 
-## 🚀 Quickstart Workflows
+## Setup
 
-### 1. Verify Pipeline Architecture
-```bash
-python verify_modifications.py
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt   # install a CUDA build of torch first if pip picks a CPU one
+.venv\Scripts\python scripts\download_cub_dataset.py
 ```
 
-### 2. CUB-200-2011 Benchmark (Bird Species Multi-Scale Hierarchy)
-```bash
-# Download & verify CUB-200-2011 dataset (11,788 images across 200 species)
-python download_cub_dataset.py
+The robustness suite also needs the CUB segmentation masks (Caltech data record 20097), extracted to `data/cub_200_2011/segmentations/`.
 
-# Run Self-Supervised Pre-Training & Linear Probing
-python train_and_evaluate_cub.py --pretrain_epochs 30 --probe_epochs 30
+Developed on Windows 11 with an RTX 4060 Laptop GPU (8 GB), using PyTorch 2.x and bf16 autocast.
+
+## Reproducing the main result
+
+Run the attention-guided arm, 100 tokens, seed 1:
+
+```powershell
+.venv\Scripts\python -u train_and_evaluate_cub.py --pretrained_model vit_base_patch14_dinov2.lvd142m `
+  --eval_only --finetune --skip_probe --match_norm_eps --dropout 0.0 --drop_path 0.1 `
+  --finetune_epochs 15 --ft_warmup_epochs 2 --patience 0 --batch_size 20 --num_workers 4 --seed 1 `
+  --tokenizer greedy --scorer attention --token_budget 100 `
+  --glimpse_model vit_small_patch14_reg4_dinov2.lvd142m --glimpse_size 168 `
+  --run_name d_attn100_s1
 ```
 
-### 3. Plant Pathology Benchmark (18 Classes, 25,283 Images)
-```bash
-# Download plant dataset
-python download_plant_dataset.py
+For the uniform baselines, replace the tokenizer flags with `--tokenizer uniform --token_budget 100` (or `144`, `256`). See `python train_and_evaluate_cub.py --help` for SSL pre-training, frozen probes, distillation and the other ablations.
 
-# Run full pretraining and fine-tuning
-python train_and_evaluate_jepa.py --pretrain_epochs 30 --probe_epochs 30 --finetune_epochs 20
-```
+## Licence
 
-### 4. Run Label Efficiency Benchmark
-```bash
-python benchmark_label_efficiency.py
-```
+- **This project:** MIT, see [LICENSE](LICENSE).
+- **`vit_pytorch/`:** based on [lucidrains/vit-pytorch](https://github.com/lucidrains/vit-pytorch), © 2020 Phil Wang, MIT. Its licence is kept at [vit_pytorch/LICENSE](vit_pytorch/LICENSE).

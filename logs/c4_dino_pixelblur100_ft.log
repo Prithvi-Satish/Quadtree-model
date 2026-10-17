@@ -1,0 +1,44 @@
+Run folder: ./checkpoints/cub\c4_dino_pixelblur100_ft
+CUB-200 | Train: 5994 | Test: 5794 | Classes: 200
+GPU Optimizations: TF32=True | cuDNN.benchmark=True | AMP=BF16 | batch=20 | workers=4
+Backbone: vit_base_patch14_dinov2.lvd142m | LayerScale: True | norm eps: 1e-06
+Loading pre-trained weights from 'vit_base_patch14_dinov2.lvd142m'...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+--> Successfully transferred 170 pre-trained weight tensors into ViT backbone!
+Greedy tokenizer: scorer=pixelblur budget=100 min_patch=16px
+Tokenizer: greedy (100 tokens) | Masking: cross-scale + random
+Bridge: initialised from vit_base_patch14_dinov2.lvd142m patch embedding + pos-embed (bridge LR = backbone LR)
+Model: QuadTree-JEPA V7 | Params: 121.0M | ViT depth=12, heads=12, mlp=3072 | Pretrained: True
+--skip_probe: skipping frozen-probe feature extraction and probe
+Fine-tune split: 5394 train / 600 validation images (val_frac=0.1)
+
+======================================================================
+      PHASE 2B: END-TO-END SUPERVISED FINE-TUNING (CUB-200)
+======================================================================
+Optimizer : LLRD (layer-wise LR decay, factor=0.75 per block group)
+Augment   : Safe curated (Rotate +-15 deg, Translate, mild ColorJitter) + Mixup alpha=0.2
+Selection : best single-view accuracy on 600 validation images (from train)
+Test      : evaluated once at the end - single view and 10-view TTA
+Scheduler : 2-epoch linear warmup -> cosine decay (15 epochs total)
+LR scale  : 1.00x  (base backbone lr = 1.00e-05)
+
+FT Epoch [01/15]  Loss: 4.5625  Val Acc: 54.17%  Val F1: 49.21%  LR: 5.63e-06  Time: 220.8s  *best*
+FT Epoch [02/15]  Loss: 2.9249  Val Acc: 74.17%  Val F1: 71.77%  LR: 5.63e-06  Time: 142.2s  *best*
+FT Epoch [03/15]  Loss: 2.4086  Val Acc: 76.67%  Val F1: 74.88%  LR: 5.54e-06  Time: 118.9s  *best*
+FT Epoch [04/15]  Loss: 2.1868  Val Acc: 78.17%  Val F1: 76.79%  LR: 5.31e-06  Time: 92.1s  *best*
+FT Epoch [05/15]  Loss: 2.0906  Val Acc: 79.50%  Val F1: 77.93%  LR: 4.92e-06  Time: 132.1s  *best*
+FT Epoch [06/15]  Loss: 1.9930  Val Acc: 80.33%  Val F1: 79.32%  LR: 4.42e-06  Time: 58.9s  *best*
+FT Epoch [07/15]  Loss: 1.8522  Val Acc: 81.67%  Val F1: 80.38%  LR: 3.83e-06  Time: 58.9s  *best*
+FT Epoch [08/15]  Loss: 1.8816  Val Acc: 81.83%  Val F1: 81.11%  LR: 3.18e-06  Time: 61.1s  *best*
+FT Epoch [09/15]  Loss: 1.6719  Val Acc: 84.00%  Val F1: 82.95%  LR: 2.51e-06  Time: 57.7s  *best*
+FT Epoch [10/15]  Loss: 1.7315  Val Acc: 84.17%  Val F1: 83.52%  LR: 1.85e-06  Time: 57.8s  *best*
+FT Epoch [11/15]  Loss: 1.5330  Val Acc: 85.00%  Val F1: 84.41%  LR: 1.26e-06  Time: 60.2s  *best*
+FT Epoch [12/15]  Loss: 1.4285  Val Acc: 86.33%  Val F1: 85.63%  LR: 7.56e-07  Time: 59.6s  *best*
+FT Epoch [13/15]  Loss: 1.5524  Val Acc: 86.00%  Val F1: 85.10%  LR: 3.75e-07  Time: 58.8s
+FT Epoch [14/15]  Loss: 1.5066  Val Acc: 86.33%  Val F1: 85.62%  LR: 1.37e-07  Time: 58.1s
+FT Epoch [15/15]  Loss: 1.4869  Val Acc: 86.17%  Val F1: 85.39%  LR: 5.63e-08  Time: 59.7s
+
+==============================================================
+  [[OK]] CUB-200 FINE-TUNING (best val epoch 12, val acc 86.33%)
+  Test top-1 (single view): 84.47%   macro-F1 84.42%
+==============================================================

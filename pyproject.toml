@@ -3,17 +3,21 @@ requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "vit-pytorch"
-version = "1.20.5"
-description = "Vision Transformer (ViT) - Pytorch"
+name = "quadtree-jepa"
+version = "0.9.0"
+description = "Adaptive quadtree tokenization for Vision Transformers (attention-guided token budgets, JEPA pre-training, fine-grained classification)"
 readme = { file = "README.md", content-type = "text/markdown" }
 license = { file = "LICENSE" }
 authors = [
-  { name = "Phil Wang", email = "lucidrains@gmail.com" },
+  { name = "Prithvi Satish" },
 ]
 requires-python = ">=3.8"
 keywords = [
   "artificial intelligence",
+  "vision transformer",
+  "adaptive tokenization",
+  "quadtree",
+  "fine-grained classification",
   "attention mechanism",
   "image recognition",
 ]
@@ -31,9 +35,14 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-  "einops>=0.8.2",
+  "einops>=0.8.0",
   "torch>=2.4",
   "torchvision",
+  "timm>=0.9.0",
+  "numpy",
+  "scikit-learn",
+  "matplotlib",
+  "pillow",
 ]
 
 [project.optional-dependencies]
@@ -44,18 +53,19 @@ test = [
 ]
 
 [project.urls]
-Homepage = "https://codeberg.org/lucidrains/vit-pytorch"
-Repository = "https://codeberg.org/lucidrains/vit-pytorch"
+Repository = "https://github.com/Prithvi-Satish/Quadtree-model"
+"vit-pytorch (vendored)" = "https://github.com/lucidrains/vit-pytorch"
 
 [tool.setuptools]
 include-package-data = true
+py-modules = ["quadtree_jepa", "adaptive_tokenizer"]
 
 [tool.setuptools.packages.find]
 include = ["vit_pytorch*"]
 exclude = ["examples*", "tests*", "test*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "."]
+testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
 addopts = "-q"
 filterwarnings = [

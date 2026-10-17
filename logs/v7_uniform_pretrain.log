@@ -1,0 +1,1437 @@
+Run folder: ./checkpoints/cub\v7_uniform
+CUB-200 | Train: 5994 | Test: 5794 | Classes: 200
+GPU Optimizations: TF32=True | cuDNN.benchmark=True | AMP=BF16 | batch=20 | workers=0
+Loading pre-trained weights from 'vit_base_patch16_224'...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+--> Successfully transferred 146 pre-trained weight tensors into ViT backbone!
+Tokenizer: uniform (256 tokens) | Masking: random split only
+Bridge: initialised from vit_base_patch16_224 patch embedding + pos-embed (bridge LR = backbone LR)
+Model: QuadTree-JEPA V7 | Params: 120.1M | ViT depth=12, heads=12, mlp=3072 | Pretrained: True
+
+======================================================================
+      PHASE 1: QUADTREE-JEPA HIGH-THROUGHPUT PRE-TRAINING (CUB-200)
+======================================================================
+Device: cuda | Epochs: 30 | Batch: 20 | Effective: 20
+Warmup: 10 epochs | EMA momentum: 0.996->0.999 (cosine)
+Objective (V6): 25*cosine invariance + image-level VICReg (mu=25, nu=1) | EMA teacher bridge+encoder
+SSL Aug: RandomResizedCrop(scale=0.3-1.0) + GaussianBlur [Solarize excluded]
+
+  Optimizer: Differential LRs (Backbone: 2e-5, Bridge/Predictor/Expander: 2e-4)
+AMP dtype: BF16 (native Tensor Core, no GradScaler)
+--> Preparing DataLoader batches (CPU prefetching first batch, GPU will activate in ~10-15s)...
+[CANARY] s0 match=-0.003 cross=-0.003 img_cos=0.422 resid/shared=1.144 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 001/300] Loss: 44.144 (Inv: 25.09, Var: 18.26, Cov: 0.80) | Speed: 3.03s/step | ETA: 15.1m
+  [Ep 001/030 | Step 010/300] Loss: 39.492 (Inv: 20.76, Var: 17.67, Cov: 1.06) | Speed: 1.54s/step | ETA: 7.5m
+  [Ep 001/030 | Step 020/300] Loss: 36.324 (Inv: 17.67, Var: 17.47, Cov: 1.19) | Speed: 1.41s/step | ETA: 6.6m
+[CANARY] s25 match=0.335 cross=0.337 img_cos=0.440 resid/shared=1.076 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 030/300] Loss: 34.881 (Inv: 16.29, Var: 17.15, Cov: 1.44) | Speed: 1.40s/step | ETA: 6.3m
+  [Ep 001/030 | Step 040/300] Loss: 33.214 (Inv: 14.79, Var: 16.98, Cov: 1.44) | Speed: 1.39s/step | ETA: 6.0m
+  [Ep 001/030 | Step 050/300] Loss: 32.763 (Inv: 14.28, Var: 16.80, Cov: 1.68) | Speed: 1.38s/step | ETA: 5.7m
+[CANARY] s50 match=0.432 cross=0.429 img_cos=0.443 resid/shared=1.079 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 060/300] Loss: 32.453 (Inv: 14.19, Var: 16.57, Cov: 1.69) | Speed: 1.37s/step | ETA: 5.5m
+  [Ep 001/030 | Step 070/300] Loss: 32.506 (Inv: 14.27, Var: 16.33, Cov: 1.91) | Speed: 1.37s/step | ETA: 5.2m
+[CANARY] s75 match=0.462 cross=0.458 img_cos=0.452 resid/shared=1.086 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 080/300] Loss: 32.368 (Inv: 14.18, Var: 16.33, Cov: 1.86) | Speed: 1.37s/step | ETA: 5.0m
+  [Ep 001/030 | Step 090/300] Loss: 32.272 (Inv: 14.06, Var: 16.22, Cov: 1.99) | Speed: 1.37s/step | ETA: 4.8m
+  [Ep 001/030 | Step 100/300] Loss: 31.976 (Inv: 13.81, Var: 16.24, Cov: 1.93) | Speed: 1.37s/step | ETA: 4.6m
+[CANARY] s100 match=0.453 cross=0.447 img_cos=0.455 resid/shared=1.043 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 110/300] Loss: 32.129 (Inv: 13.97, Var: 16.21, Cov: 1.95) | Speed: 1.38s/step | ETA: 4.4m
+  [Ep 001/030 | Step 120/300] Loss: 31.903 (Inv: 13.80, Var: 16.25, Cov: 1.85) | Speed: 1.38s/step | ETA: 4.1m
+[CANARY] s125 match=0.437 cross=0.425 img_cos=0.437 resid/shared=1.085 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 130/300] Loss: 32.501 (Inv: 14.40, Var: 16.15, Cov: 1.95) | Speed: 1.38s/step | ETA: 3.9m
+  [Ep 001/030 | Step 140/300] Loss: 31.907 (Inv: 13.80, Var: 16.18, Cov: 1.92) | Speed: 1.38s/step | ETA: 3.7m
+  [Ep 001/030 | Step 150/300] Loss: 32.590 (Inv: 14.48, Var: 16.09, Cov: 2.02) | Speed: 1.38s/step | ETA: 3.5m
+[CANARY] s150 match=0.451 cross=0.439 img_cos=0.420 resid/shared=1.118 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 160/300] Loss: 31.846 (Inv: 13.78, Var: 16.05, Cov: 2.01) | Speed: 1.38s/step | ETA: 3.2m
+  [Ep 001/030 | Step 170/300] Loss: 31.748 (Inv: 13.66, Var: 16.01, Cov: 2.08) | Speed: 1.38s/step | ETA: 3.0m
+[CANARY] s175 match=0.450 cross=0.412 img_cos=0.354 resid/shared=1.273 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 180/300] Loss: 31.368 (Inv: 13.28, Var: 16.12, Cov: 1.96) | Speed: 1.38s/step | ETA: 2.8m
+  [Ep 001/030 | Step 190/300] Loss: 32.181 (Inv: 14.09, Var: 16.10, Cov: 1.99) | Speed: 1.39s/step | ETA: 2.6m
+  [Ep 001/030 | Step 200/300] Loss: 31.859 (Inv: 13.79, Var: 16.10, Cov: 1.96) | Speed: 1.42s/step | ETA: 2.4m
+[CANARY] s200 match=0.454 cross=0.430 img_cos=0.365 resid/shared=1.255 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 210/300] Loss: 32.069 (Inv: 13.96, Var: 16.06, Cov: 2.05) | Speed: 1.44s/step | ETA: 2.2m
+  [Ep 001/030 | Step 220/300] Loss: 31.702 (Inv: 13.67, Var: 16.09, Cov: 1.94) | Speed: 1.45s/step | ETA: 1.9m
+[CANARY] s225 match=0.471 cross=0.414 img_cos=0.328 resid/shared=1.379 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 230/300] Loss: 31.279 (Inv: 13.24, Var: 16.08, Cov: 1.96) | Speed: 1.47s/step | ETA: 1.7m
+  [Ep 001/030 | Step 240/300] Loss: 31.866 (Inv: 13.84, Var: 16.03, Cov: 2.00) | Speed: 1.48s/step | ETA: 1.5m
+  [Ep 001/030 | Step 250/300] Loss: 31.091 (Inv: 13.02, Var: 16.05, Cov: 2.02) | Speed: 1.49s/step | ETA: 1.2m
+[CANARY] s250 match=0.454 cross=0.367 img_cos=0.360 resid/shared=1.255 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 260/300] Loss: 31.226 (Inv: 13.15, Var: 16.15, Cov: 1.92) | Speed: 1.50s/step | ETA: 1.0m
+  [Ep 001/030 | Step 270/300] Loss: 30.958 (Inv: 12.90, Var: 16.02, Cov: 2.03) | Speed: 1.51s/step | ETA: 0.8m
+[CANARY] s275 match=0.476 cross=0.409 img_cos=0.357 resid/shared=1.269 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 001/030 | Step 280/300] Loss: 31.390 (Inv: 13.33, Var: 16.01, Cov: 2.05) | Speed: 1.52s/step | ETA: 0.5m
+  [Ep 001/030 | Step 290/300] Loss: 30.786 (Inv: 12.72, Var: 16.04, Cov: 2.03) | Speed: 1.53s/step | ETA: 0.3m
+  [Ep 001/030 | Step 300/300] Loss: 32.210 (Inv: 13.19, Var: 16.01, Cov: 3.01) | Speed: 1.54s/step | ETA: 0.0m
+
+--> Epoch [001/030] COMPLETE Loss: 32.492 (Inv: 14.267, Var: 16.385, Cov: 1.840) Std: 0.359  LR: 4.00e-05  Mom: 0.9960  Time: 461.2s
+
+[CANARY] s0 match=0.467 cross=0.400 img_cos=0.303 resid/shared=1.438 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 001/300] Loss: 31.428 (Inv: 13.32, Var: 16.12, Cov: 1.99) | Speed: 2.14s/step | ETA: 10.7m
+  [Ep 002/030 | Step 010/300] Loss: 31.093 (Inv: 13.03, Var: 16.02, Cov: 2.05) | Speed: 1.85s/step | ETA: 9.0m
+  [Ep 002/030 | Step 020/300] Loss: 30.906 (Inv: 12.86, Var: 15.99, Cov: 2.05) | Speed: 1.77s/step | ETA: 8.2m
+[CANARY] s25 match=0.488 cross=0.420 img_cos=0.287 resid/shared=1.478 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.32, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 030/300] Loss: 30.528 (Inv: 12.47, Var: 15.99, Cov: 2.07) | Speed: 1.74s/step | ETA: 7.8m
+  [Ep 002/030 | Step 040/300] Loss: 30.082 (Inv: 12.00, Var: 15.93, Cov: 2.16) | Speed: 1.72s/step | ETA: 7.5m
+  [Ep 002/030 | Step 050/300] Loss: 30.955 (Inv: 12.87, Var: 15.96, Cov: 2.12) | Speed: 1.71s/step | ETA: 7.1m
+[CANARY] s50 match=0.487 cross=0.415 img_cos=0.291 resid/shared=1.462 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 060/300] Loss: 30.292 (Inv: 12.24, Var: 15.94, Cov: 2.11) | Speed: 1.70s/step | ETA: 6.8m
+  [Ep 002/030 | Step 070/300] Loss: 30.533 (Inv: 12.44, Var: 15.98, Cov: 2.11) | Speed: 1.71s/step | ETA: 6.5m
+[CANARY] s75 match=0.499 cross=0.386 img_cos=0.274 resid/shared=1.509 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 080/300] Loss: 30.831 (Inv: 12.74, Var: 15.91, Cov: 2.18) | Speed: 1.70s/step | ETA: 6.2m
+  [Ep 002/030 | Step 090/300] Loss: 30.829 (Inv: 12.79, Var: 15.79, Cov: 2.25) | Speed: 1.71s/step | ETA: 6.0m
+  [Ep 002/030 | Step 100/300] Loss: 30.304 (Inv: 12.31, Var: 15.80, Cov: 2.19) | Speed: 1.71s/step | ETA: 5.7m
+[CANARY] s100 match=0.483 cross=0.421 img_cos=0.289 resid/shared=1.468 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 110/300] Loss: 30.324 (Inv: 12.24, Var: 15.93, Cov: 2.16) | Speed: 1.70s/step | ETA: 5.4m
+  [Ep 002/030 | Step 120/300] Loss: 30.918 (Inv: 12.89, Var: 15.82, Cov: 2.21) | Speed: 1.70s/step | ETA: 5.1m
+[CANARY] s125 match=0.519 cross=0.391 img_cos=0.270 resid/shared=1.529 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 130/300] Loss: 30.325 (Inv: 12.27, Var: 15.96, Cov: 2.10) | Speed: 1.69s/step | ETA: 4.8m
+  [Ep 002/030 | Step 140/300] Loss: 29.843 (Inv: 11.86, Var: 15.88, Cov: 2.11) | Speed: 1.69s/step | ETA: 4.5m
+  [Ep 002/030 | Step 150/300] Loss: 30.307 (Inv: 12.29, Var: 15.85, Cov: 2.16) | Speed: 1.69s/step | ETA: 4.2m
+[CANARY] s150 match=0.512 cross=0.370 img_cos=0.240 resid/shared=1.652 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 160/300] Loss: 30.406 (Inv: 12.39, Var: 15.83, Cov: 2.18) | Speed: 1.69s/step | ETA: 3.9m
+  [Ep 002/030 | Step 170/300] Loss: 29.984 (Inv: 11.93, Var: 15.81, Cov: 2.24) | Speed: 1.69s/step | ETA: 3.7m
+[CANARY] s175 match=0.521 cross=0.403 img_cos=0.229 resid/shared=1.674 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 180/300] Loss: 29.955 (Inv: 11.88, Var: 15.88, Cov: 2.20) | Speed: 1.70s/step | ETA: 3.4m
+  [Ep 002/030 | Step 190/300] Loss: 29.771 (Inv: 11.65, Var: 15.97, Cov: 2.16) | Speed: 1.71s/step | ETA: 3.1m
+  [Ep 002/030 | Step 200/300] Loss: 29.880 (Inv: 11.88, Var: 15.85, Cov: 2.15) | Speed: 1.70s/step | ETA: 2.8m
+[CANARY] s200 match=0.472 cross=0.360 img_cos=0.276 resid/shared=1.516 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 210/300] Loss: 30.412 (Inv: 12.40, Var: 15.81, Cov: 2.20) | Speed: 1.70s/step | ETA: 2.6m
+  [Ep 002/030 | Step 220/300] Loss: 29.421 (Inv: 11.36, Var: 16.00, Cov: 2.06) | Speed: 1.70s/step | ETA: 2.3m
+[CANARY] s225 match=0.503 cross=0.379 img_cos=0.285 resid/shared=1.485 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 230/300] Loss: 28.802 (Inv: 10.74, Var: 15.97, Cov: 2.10) | Speed: 1.70s/step | ETA: 2.0m
+  [Ep 002/030 | Step 240/300] Loss: 30.542 (Inv: 12.54, Var: 15.75, Cov: 2.25) | Speed: 1.70s/step | ETA: 1.7m
+  [Ep 002/030 | Step 250/300] Loss: 30.207 (Inv: 12.21, Var: 15.79, Cov: 2.20) | Speed: 1.70s/step | ETA: 1.4m
+[CANARY] s250 match=0.535 cross=0.342 img_cos=0.235 resid/shared=1.653 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 260/300] Loss: 30.051 (Inv: 12.00, Var: 15.83, Cov: 2.21) | Speed: 1.70s/step | ETA: 1.1m
+  [Ep 002/030 | Step 270/300] Loss: 29.883 (Inv: 11.82, Var: 15.87, Cov: 2.19) | Speed: 1.70s/step | ETA: 0.8m
+[CANARY] s275 match=0.544 cross=0.392 img_cos=0.244 resid/shared=1.642 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 002/030 | Step 280/300] Loss: 30.006 (Inv: 11.99, Var: 15.83, Cov: 2.19) | Speed: 1.70s/step | ETA: 0.6m
+  [Ep 002/030 | Step 290/300] Loss: 29.406 (Inv: 11.34, Var: 15.88, Cov: 2.19) | Speed: 1.70s/step | ETA: 0.3m
+  [Ep 002/030 | Step 300/300] Loss: 30.677 (Inv: 11.69, Var: 15.90, Cov: 3.09) | Speed: 1.70s/step | ETA: 0.0m
+
+--> Epoch [002/030] COMPLETE Loss: 30.284 (Inv: 12.239, Var: 15.898, Cov: 2.147) Std: 0.364  LR: 6.00e-05  Mom: 0.9960  Time: 510.1s
+
+[CANARY] s0 match=0.515 cross=0.393 img_cos=0.217 resid/shared=1.735 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 001/300] Loss: 30.167 (Inv: 12.13, Var: 15.78, Cov: 2.26) | Speed: 2.15s/step | ETA: 10.7m
+  [Ep 003/030 | Step 010/300] Loss: 29.962 (Inv: 11.90, Var: 15.82, Cov: 2.24) | Speed: 1.92s/step | ETA: 9.3m
+  [Ep 003/030 | Step 020/300] Loss: 30.394 (Inv: 12.36, Var: 15.78, Cov: 2.26) | Speed: 1.83s/step | ETA: 8.5m
+[CANARY] s25 match=0.569 cross=0.374 img_cos=0.211 resid/shared=1.756 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 030/300] Loss: 29.499 (Inv: 11.47, Var: 15.79, Cov: 2.24) | Speed: 1.78s/step | ETA: 8.0m
+  [Ep 003/030 | Step 040/300] Loss: 29.573 (Inv: 11.55, Var: 15.83, Cov: 2.19) | Speed: 1.76s/step | ETA: 7.6m
+  [Ep 003/030 | Step 050/300] Loss: 29.175 (Inv: 11.19, Var: 15.74, Cov: 2.24) | Speed: 1.74s/step | ETA: 7.2m
+[CANARY] s50 match=0.585 cross=0.363 img_cos=0.216 resid/shared=1.742 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 060/300] Loss: 29.625 (Inv: 11.62, Var: 15.92, Cov: 2.09) | Speed: 1.68s/step | ETA: 6.7m
+  [Ep 003/030 | Step 070/300] Loss: 29.212 (Inv: 11.18, Var: 15.77, Cov: 2.27) | Speed: 1.63s/step | ETA: 6.3m
+[CANARY] s75 match=0.565 cross=0.371 img_cos=0.247 resid/shared=1.614 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 080/300] Loss: 29.786 (Inv: 11.78, Var: 15.84, Cov: 2.17) | Speed: 1.60s/step | ETA: 5.9m
+  [Ep 003/030 | Step 090/300] Loss: 29.403 (Inv: 11.36, Var: 15.86, Cov: 2.19) | Speed: 1.57s/step | ETA: 5.5m
+  [Ep 003/030 | Step 100/300] Loss: 28.431 (Inv: 10.43, Var: 15.89, Cov: 2.11) | Speed: 1.53s/step | ETA: 5.1m
+[CANARY] s100 match=0.533 cross=0.355 img_cos=0.207 resid/shared=1.755 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 110/300] Loss: 29.358 (Inv: 11.34, Var: 15.85, Cov: 2.17) | Speed: 1.48s/step | ETA: 4.7m
+  [Ep 003/030 | Step 120/300] Loss: 28.735 (Inv: 10.71, Var: 15.77, Cov: 2.26) | Speed: 1.45s/step | ETA: 4.3m
+[CANARY] s125 match=0.537 cross=0.368 img_cos=0.200 resid/shared=1.793 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 130/300] Loss: 29.486 (Inv: 11.44, Var: 15.78, Cov: 2.27) | Speed: 1.42s/step | ETA: 4.0m
+  [Ep 003/030 | Step 140/300] Loss: 28.944 (Inv: 10.94, Var: 15.75, Cov: 2.26) | Speed: 1.40s/step | ETA: 3.7m
+  [Ep 003/030 | Step 150/300] Loss: 29.422 (Inv: 11.43, Var: 15.74, Cov: 2.25) | Speed: 1.38s/step | ETA: 3.5m
+[CANARY] s150 match=0.590 cross=0.308 img_cos=0.197 resid/shared=1.833 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.33, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 160/300] Loss: 29.647 (Inv: 11.67, Var: 15.79, Cov: 2.19) | Speed: 1.36s/step | ETA: 3.2m
+  [Ep 003/030 | Step 170/300] Loss: 29.328 (Inv: 11.31, Var: 15.78, Cov: 2.24) | Speed: 1.34s/step | ETA: 2.9m
+[CANARY] s175 match=0.553 cross=0.343 img_cos=0.225 resid/shared=1.684 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 180/300] Loss: 29.373 (Inv: 11.39, Var: 15.70, Cov: 2.29) | Speed: 1.32s/step | ETA: 2.6m
+  [Ep 003/030 | Step 190/300] Loss: 28.210 (Inv: 10.17, Var: 15.94, Cov: 2.10) | Speed: 1.30s/step | ETA: 2.4m
+  [Ep 003/030 | Step 200/300] Loss: 29.292 (Inv: 11.30, Var: 15.68, Cov: 2.32) | Speed: 1.28s/step | ETA: 2.1m
+[CANARY] s200 match=0.546 cross=0.332 img_cos=0.193 resid/shared=1.832 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 210/300] Loss: 29.046 (Inv: 11.01, Var: 15.80, Cov: 2.23) | Speed: 1.26s/step | ETA: 1.9m
+  [Ep 003/030 | Step 220/300] Loss: 28.928 (Inv: 10.92, Var: 15.82, Cov: 2.19) | Speed: 1.24s/step | ETA: 1.7m
+[CANARY] s225 match=0.552 cross=0.322 img_cos=0.194 resid/shared=1.840 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 230/300] Loss: 29.154 (Inv: 11.16, Var: 15.82, Cov: 2.17) | Speed: 1.22s/step | ETA: 1.4m
+  [Ep 003/030 | Step 240/300] Loss: 28.640 (Inv: 10.64, Var: 15.77, Cov: 2.23) | Speed: 1.21s/step | ETA: 1.2m
+  [Ep 003/030 | Step 250/300] Loss: 28.457 (Inv: 10.45, Var: 15.73, Cov: 2.28) | Speed: 1.20s/step | ETA: 1.0m
+[CANARY] s250 match=0.599 cross=0.290 img_cos=0.198 resid/shared=1.814 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 260/300] Loss: 28.672 (Inv: 10.67, Var: 15.81, Cov: 2.19) | Speed: 1.18s/step | ETA: 0.8m
+  [Ep 003/030 | Step 270/300] Loss: 29.074 (Inv: 11.08, Var: 15.87, Cov: 2.13) | Speed: 1.17s/step | ETA: 0.6m
+[CANARY] s275 match=0.571 cross=0.326 img_cos=0.207 resid/shared=1.775 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 003/030 | Step 280/300] Loss: 28.940 (Inv: 10.97, Var: 15.77, Cov: 2.20) | Speed: 1.16s/step | ETA: 0.4m
+  [Ep 003/030 | Step 290/300] Loss: 28.161 (Inv: 10.16, Var: 15.89, Cov: 2.11) | Speed: 1.16s/step | ETA: 0.2m
+  [Ep 003/030 | Step 300/300] Loss: 29.765 (Inv: 10.73, Var: 15.87, Cov: 3.17) | Speed: 1.15s/step | ETA: 0.0m
+
+--> Epoch [003/030] COMPLETE Loss: 29.056 (Inv: 11.038, Var: 15.795, Cov: 2.223) Std: 0.365  LR: 8.00e-05  Mom: 0.9960  Time: 344.2s
+
+[CANARY] s0 match=0.579 cross=0.299 img_cos=0.205 resid/shared=1.792 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 001/300] Loss: 28.521 (Inv: 10.53, Var: 15.68, Cov: 2.31) | Speed: 0.83s/step | ETA: 4.2m
+  [Ep 004/030 | Step 010/300] Loss: 29.409 (Inv: 11.41, Var: 15.79, Cov: 2.21) | Speed: 1.00s/step | ETA: 4.8m
+  [Ep 004/030 | Step 020/300] Loss: 28.232 (Inv: 10.22, Var: 15.68, Cov: 2.34) | Speed: 0.95s/step | ETA: 4.4m
+[CANARY] s25 match=0.594 cross=0.308 img_cos=0.174 resid/shared=1.927 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 030/300] Loss: 28.689 (Inv: 10.71, Var: 15.80, Cov: 2.18) | Speed: 0.95s/step | ETA: 4.3m
+  [Ep 004/030 | Step 040/300] Loss: 28.068 (Inv: 10.05, Var: 15.78, Cov: 2.24) | Speed: 0.95s/step | ETA: 4.1m
+  [Ep 004/030 | Step 050/300] Loss: 28.365 (Inv: 10.39, Var: 15.69, Cov: 2.29) | Speed: 0.95s/step | ETA: 4.0m
+[CANARY] s50 match=0.615 cross=0.297 img_cos=0.182 resid/shared=1.885 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 060/300] Loss: 28.276 (Inv: 10.31, Var: 15.74, Cov: 2.23) | Speed: 0.95s/step | ETA: 3.8m
+  [Ep 004/030 | Step 070/300] Loss: 28.062 (Inv: 10.03, Var: 15.70, Cov: 2.34) | Speed: 0.95s/step | ETA: 3.6m
+[CANARY] s75 match=0.591 cross=0.308 img_cos=0.223 resid/shared=1.700 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.34, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 080/300] Loss: 27.973 (Inv: 9.95, Var: 15.83, Cov: 2.20) | Speed: 0.95s/step | ETA: 3.5m
+  [Ep 004/030 | Step 090/300] Loss: 28.158 (Inv: 10.14, Var: 15.69, Cov: 2.32) | Speed: 0.95s/step | ETA: 3.3m
+  [Ep 004/030 | Step 100/300] Loss: 28.325 (Inv: 10.35, Var: 15.70, Cov: 2.27) | Speed: 0.95s/step | ETA: 3.2m
+[CANARY] s100 match=0.567 cross=0.323 img_cos=0.205 resid/shared=1.780 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.35, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 110/300] Loss: 28.802 (Inv: 10.80, Var: 15.60, Cov: 2.40) | Speed: 0.95s/step | ETA: 3.0m
+  [Ep 004/030 | Step 120/300] Loss: 28.048 (Inv: 10.01, Var: 15.75, Cov: 2.29) | Speed: 0.95s/step | ETA: 2.8m
+[CANARY] s125 match=0.592 cross=0.288 img_cos=0.179 resid/shared=1.904 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.35, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 130/300] Loss: 27.915 (Inv: 9.92, Var: 15.82, Cov: 2.18) | Speed: 0.95s/step | ETA: 2.7m
+  [Ep 004/030 | Step 140/300] Loss: 28.621 (Inv: 10.63, Var: 15.70, Cov: 2.29) | Speed: 0.95s/step | ETA: 2.5m
+  [Ep 004/030 | Step 150/300] Loss: 28.451 (Inv: 10.46, Var: 15.70, Cov: 2.29) | Speed: 0.95s/step | ETA: 2.4m
+[CANARY] s150 match=0.605 cross=0.271 img_cos=0.183 resid/shared=1.874 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.35, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 160/300] Loss: 28.757 (Inv: 10.77, Var: 15.74, Cov: 2.24) | Speed: 0.95s/step | ETA: 2.2m
+  [Ep 004/030 | Step 170/300] Loss: 28.535 (Inv: 10.54, Var: 15.71, Cov: 2.28) | Speed: 0.94s/step | ETA: 2.0m
+[CANARY] s175 match=0.597 cross=0.271 img_cos=0.194 resid/shared=1.812 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.35, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 180/300] Loss: 28.267 (Inv: 10.26, Var: 15.67, Cov: 2.34) | Speed: 0.94s/step | ETA: 1.9m
+  [Ep 004/030 | Step 190/300] Loss: 27.959 (Inv: 9.93, Var: 15.65, Cov: 2.38) | Speed: 0.94s/step | ETA: 1.7m
+  [Ep 004/030 | Step 200/300] Loss: 28.475 (Inv: 10.50, Var: 15.61, Cov: 2.36) | Speed: 0.95s/step | ETA: 1.6m
+[CANARY] s200 match=0.583 cross=0.251 img_cos=0.174 resid/shared=1.918 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.35, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 210/300] Loss: 29.339 (Inv: 11.35, Var: 15.63, Cov: 2.36) | Speed: 0.95s/step | ETA: 1.4m
+  [Ep 004/030 | Step 220/300] Loss: 28.338 (Inv: 10.33, Var: 15.64, Cov: 2.37) | Speed: 0.95s/step | ETA: 1.3m
+[CANARY] s225 match=0.592 cross=0.278 img_cos=0.206 resid/shared=1.786 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.35, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 230/300] Loss: 27.752 (Inv: 9.76, Var: 15.72, Cov: 2.28) | Speed: 0.95s/step | ETA: 1.1m
+  [Ep 004/030 | Step 240/300] Loss: 27.814 (Inv: 9.81, Var: 15.82, Cov: 2.19) | Speed: 0.95s/step | ETA: 0.9m
+  [Ep 004/030 | Step 250/300] Loss: 28.492 (Inv: 10.47, Var: 15.72, Cov: 2.30) | Speed: 0.95s/step | ETA: 0.8m
+[CANARY] s250 match=0.599 cross=0.310 img_cos=0.220 resid/shared=1.706 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.36, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 260/300] Loss: 28.186 (Inv: 10.21, Var: 15.72, Cov: 2.25) | Speed: 0.95s/step | ETA: 0.6m
+  [Ep 004/030 | Step 270/300] Loss: 27.839 (Inv: 9.84, Var: 15.65, Cov: 2.35) | Speed: 0.95s/step | ETA: 0.5m
+[CANARY] s275 match=0.620 cross=0.280 img_cos=0.210 resid/shared=1.768 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.36, '2': 5.43, '3': 7.02}
+  [Ep 004/030 | Step 280/300] Loss: 27.857 (Inv: 9.82, Var: 15.66, Cov: 2.37) | Speed: 0.95s/step | ETA: 0.3m
+  [Ep 004/030 | Step 290/300] Loss: 28.601 (Inv: 10.57, Var: 15.69, Cov: 2.34) | Speed: 0.95s/step | ETA: 0.2m
+  [Ep 004/030 | Step 300/300] Loss: 29.888 (Inv: 10.78, Var: 15.66, Cov: 3.45) | Speed: 0.95s/step | ETA: 0.0m
+
+--> Epoch [004/030] COMPLETE Loss: 28.281 (Inv: 10.277, Var: 15.735, Cov: 2.269) Std: 0.373  LR: 1.00e-04  Mom: 0.9961  Time: 284.2s
+
+[CANARY] s0 match=0.609 cross=0.289 img_cos=0.212 resid/shared=1.742 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.36, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 001/300] Loss: 27.754 (Inv: 9.78, Var: 15.69, Cov: 2.28) | Speed: 0.93s/step | ETA: 4.6m
+  [Ep 005/030 | Step 010/300] Loss: 27.562 (Inv: 9.57, Var: 15.74, Cov: 2.25) | Speed: 0.96s/step | ETA: 4.6m
+  [Ep 005/030 | Step 020/300] Loss: 27.831 (Inv: 9.86, Var: 15.63, Cov: 2.33) | Speed: 0.94s/step | ETA: 4.4m
+[CANARY] s25 match=0.612 cross=0.256 img_cos=0.188 resid/shared=1.851 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.36, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 030/300] Loss: 27.697 (Inv: 9.67, Var: 15.76, Cov: 2.27) | Speed: 0.93s/step | ETA: 4.2m
+  [Ep 005/030 | Step 040/300] Loss: 28.110 (Inv: 10.15, Var: 15.65, Cov: 2.32) | Speed: 0.93s/step | ETA: 4.1m
+  [Ep 005/030 | Step 050/300] Loss: 27.910 (Inv: 9.88, Var: 15.73, Cov: 2.30) | Speed: 0.93s/step | ETA: 3.9m
+[CANARY] s50 match=0.588 cross=0.277 img_cos=0.211 resid/shared=1.744 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.36, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 060/300] Loss: 27.439 (Inv: 9.47, Var: 15.63, Cov: 2.34) | Speed: 0.94s/step | ETA: 3.7m
+  [Ep 005/030 | Step 070/300] Loss: 27.709 (Inv: 9.65, Var: 15.76, Cov: 2.30) | Speed: 0.94s/step | ETA: 3.6m
+[CANARY] s75 match=0.613 cross=0.265 img_cos=0.202 resid/shared=1.779 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.37, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 080/300] Loss: 27.591 (Inv: 9.60, Var: 15.63, Cov: 2.36) | Speed: 0.94s/step | ETA: 3.4m
+  [Ep 005/030 | Step 090/300] Loss: 28.133 (Inv: 10.14, Var: 15.73, Cov: 2.26) | Speed: 0.94s/step | ETA: 3.3m
+  [Ep 005/030 | Step 100/300] Loss: 27.687 (Inv: 9.71, Var: 15.74, Cov: 2.23) | Speed: 0.94s/step | ETA: 3.1m
+[CANARY] s100 match=0.596 cross=0.250 img_cos=0.200 resid/shared=1.792 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.37, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 110/300] Loss: 26.801 (Inv: 8.80, Var: 15.74, Cov: 2.26) | Speed: 0.94s/step | ETA: 3.0m
+  [Ep 005/030 | Step 120/300] Loss: 28.080 (Inv: 10.09, Var: 15.64, Cov: 2.35) | Speed: 0.94s/step | ETA: 2.8m
+[CANARY] s125 match=0.628 cross=0.259 img_cos=0.201 resid/shared=1.790 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.37, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 130/300] Loss: 27.239 (Inv: 9.25, Var: 15.54, Cov: 2.45) | Speed: 0.94s/step | ETA: 2.7m
+  [Ep 005/030 | Step 140/300] Loss: 27.479 (Inv: 9.51, Var: 15.74, Cov: 2.23) | Speed: 0.94s/step | ETA: 2.5m
+  [Ep 005/030 | Step 150/300] Loss: 27.501 (Inv: 9.54, Var: 15.73, Cov: 2.22) | Speed: 0.94s/step | ETA: 2.3m
+[CANARY] s150 match=0.630 cross=0.269 img_cos=0.192 resid/shared=1.847 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.37, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 160/300] Loss: 27.312 (Inv: 9.35, Var: 15.72, Cov: 2.24) | Speed: 0.94s/step | ETA: 2.2m
+  [Ep 005/030 | Step 170/300] Loss: 27.542 (Inv: 9.56, Var: 15.69, Cov: 2.30) | Speed: 0.94s/step | ETA: 2.0m
+[CANARY] s175 match=0.609 cross=0.281 img_cos=0.209 resid/shared=1.781 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.37, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 180/300] Loss: 27.023 (Inv: 9.06, Var: 15.72, Cov: 2.24) | Speed: 0.94s/step | ETA: 1.9m
+  [Ep 005/030 | Step 190/300] Loss: 27.059 (Inv: 9.04, Var: 15.74, Cov: 2.28) | Speed: 0.94s/step | ETA: 1.7m
+  [Ep 005/030 | Step 200/300] Loss: 26.988 (Inv: 8.96, Var: 15.81, Cov: 2.22) | Speed: 0.94s/step | ETA: 1.6m
+[CANARY] s200 match=0.620 cross=0.204 img_cos=0.186 resid/shared=1.864 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.38, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 210/300] Loss: 27.563 (Inv: 9.59, Var: 15.72, Cov: 2.25) | Speed: 0.94s/step | ETA: 1.4m
+  [Ep 005/030 | Step 220/300] Loss: 27.528 (Inv: 9.53, Var: 15.76, Cov: 2.24) | Speed: 0.94s/step | ETA: 1.3m
+[CANARY] s225 match=0.609 cross=0.300 img_cos=0.227 resid/shared=1.679 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.38, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 230/300] Loss: 26.846 (Inv: 8.85, Var: 15.76, Cov: 2.24) | Speed: 0.94s/step | ETA: 1.1m
+  [Ep 005/030 | Step 240/300] Loss: 27.295 (Inv: 9.33, Var: 15.60, Cov: 2.37) | Speed: 0.94s/step | ETA: 0.9m
+  [Ep 005/030 | Step 250/300] Loss: 26.999 (Inv: 9.01, Var: 15.63, Cov: 2.36) | Speed: 0.94s/step | ETA: 0.8m
+[CANARY] s250 match=0.605 cross=0.271 img_cos=0.216 resid/shared=1.716 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.38, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 260/300] Loss: 27.368 (Inv: 9.39, Var: 15.78, Cov: 2.19) | Speed: 0.94s/step | ETA: 0.6m
+  [Ep 005/030 | Step 270/300] Loss: 28.421 (Inv: 10.34, Var: 15.85, Cov: 2.22) | Speed: 0.94s/step | ETA: 0.5m
+[CANARY] s275 match=0.606 cross=0.247 img_cos=0.199 resid/shared=1.796 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.38, '2': 5.43, '3': 7.02}
+  [Ep 005/030 | Step 280/300] Loss: 27.524 (Inv: 9.53, Var: 15.81, Cov: 2.18) | Speed: 0.94s/step | ETA: 0.3m
+  [Ep 005/030 | Step 290/300] Loss: 28.010 (Inv: 9.98, Var: 15.57, Cov: 2.46) | Speed: 0.94s/step | ETA: 0.2m
+  [Ep 005/030 | Step 300/300] Loss: 28.609 (Inv: 9.47, Var: 15.64, Cov: 3.50) | Speed: 0.94s/step | ETA: 0.0m
+
+--> Epoch [005/030] COMPLETE Loss: 27.495 (Inv: 9.495, Var: 15.694, Cov: 2.306) Std: 0.374  LR: 1.20e-04  Mom: 0.9961  Time: 282.4s
+
+  -> Checkpoint saved: ./checkpoints/cub\v7_uniform\jepa_cub_epoch5.pt
+[CANARY] s0 match=0.648 cross=0.210 img_cos=0.173 resid/shared=1.943 pos_gain=1.000 bridgeW={'0': 1.18, '1': 2.38, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 001/300] Loss: 26.786 (Inv: 8.79, Var: 15.69, Cov: 2.31) | Speed: 1.15s/step | ETA: 5.7m
+  [Ep 006/030 | Step 010/300] Loss: 26.883 (Inv: 8.91, Var: 15.66, Cov: 2.31) | Speed: 1.05s/step | ETA: 5.1m
+  [Ep 006/030 | Step 020/300] Loss: 27.194 (Inv: 9.13, Var: 15.75, Cov: 2.31) | Speed: 1.00s/step | ETA: 4.7m
+[CANARY] s25 match=0.637 cross=0.245 img_cos=0.180 resid/shared=1.867 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.39, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 030/300] Loss: 27.426 (Inv: 9.43, Var: 15.63, Cov: 2.37) | Speed: 1.00s/step | ETA: 4.5m
+  [Ep 006/030 | Step 040/300] Loss: 27.042 (Inv: 9.04, Var: 15.82, Cov: 2.18) | Speed: 0.97s/step | ETA: 4.2m
+  [Ep 006/030 | Step 050/300] Loss: 27.576 (Inv: 9.57, Var: 15.75, Cov: 2.25) | Speed: 0.97s/step | ETA: 4.0m
+[CANARY] s50 match=0.646 cross=0.184 img_cos=0.181 resid/shared=1.892 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.39, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 060/300] Loss: 27.199 (Inv: 9.21, Var: 15.55, Cov: 2.44) | Speed: 0.97s/step | ETA: 3.9m
+  [Ep 006/030 | Step 070/300] Loss: 26.919 (Inv: 8.92, Var: 15.74, Cov: 2.26) | Speed: 0.97s/step | ETA: 3.7m
+[CANARY] s75 match=0.636 cross=0.248 img_cos=0.186 resid/shared=1.866 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.39, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 080/300] Loss: 27.171 (Inv: 9.17, Var: 15.69, Cov: 2.31) | Speed: 0.96s/step | ETA: 3.5m
+  [Ep 006/030 | Step 090/300] Loss: 26.780 (Inv: 8.77, Var: 15.74, Cov: 2.27) | Speed: 0.96s/step | ETA: 3.4m
+  [Ep 006/030 | Step 100/300] Loss: 27.078 (Inv: 9.10, Var: 15.68, Cov: 2.30) | Speed: 0.95s/step | ETA: 3.2m
+[CANARY] s100 match=0.629 cross=0.237 img_cos=0.204 resid/shared=1.787 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.39, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 110/300] Loss: 27.512 (Inv: 9.49, Var: 15.80, Cov: 2.23) | Speed: 0.95s/step | ETA: 3.0m
+  [Ep 006/030 | Step 120/300] Loss: 27.173 (Inv: 9.18, Var: 15.80, Cov: 2.20) | Speed: 0.95s/step | ETA: 2.8m
+[CANARY] s125 match=0.652 cross=0.215 img_cos=0.176 resid/shared=1.906 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.4, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 130/300] Loss: 27.159 (Inv: 9.17, Var: 15.60, Cov: 2.39) | Speed: 0.95s/step | ETA: 2.7m
+  [Ep 006/030 | Step 140/300] Loss: 26.907 (Inv: 8.88, Var: 15.58, Cov: 2.44) | Speed: 0.95s/step | ETA: 2.5m
+  [Ep 006/030 | Step 150/300] Loss: 26.461 (Inv: 8.45, Var: 15.73, Cov: 2.28) | Speed: 0.95s/step | ETA: 2.4m
+[CANARY] s150 match=0.639 cross=0.252 img_cos=0.201 resid/shared=1.780 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.4, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 160/300] Loss: 27.077 (Inv: 9.09, Var: 15.79, Cov: 2.19) | Speed: 0.95s/step | ETA: 2.2m
+  [Ep 006/030 | Step 170/300] Loss: 27.366 (Inv: 9.38, Var: 15.70, Cov: 2.28) | Speed: 0.95s/step | ETA: 2.0m
+[CANARY] s175 match=0.650 cross=0.216 img_cos=0.212 resid/shared=1.741 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.4, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 180/300] Loss: 26.239 (Inv: 8.25, Var: 15.61, Cov: 2.38) | Speed: 0.95s/step | ETA: 1.9m
+  [Ep 006/030 | Step 190/300] Loss: 26.924 (Inv: 8.94, Var: 15.58, Cov: 2.40) | Speed: 0.95s/step | ETA: 1.7m
+  [Ep 006/030 | Step 200/300] Loss: 26.491 (Inv: 8.47, Var: 15.80, Cov: 2.23) | Speed: 0.96s/step | ETA: 1.6m
+[CANARY] s200 match=0.654 cross=0.255 img_cos=0.200 resid/shared=1.806 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.4, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 210/300] Loss: 26.681 (Inv: 8.72, Var: 15.66, Cov: 2.30) | Speed: 0.96s/step | ETA: 1.4m
+  [Ep 006/030 | Step 220/300] Loss: 26.257 (Inv: 8.25, Var: 15.74, Cov: 2.27) | Speed: 0.96s/step | ETA: 1.3m
+[CANARY] s225 match=0.650 cross=0.226 img_cos=0.183 resid/shared=1.862 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.41, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 230/300] Loss: 26.731 (Inv: 8.76, Var: 15.57, Cov: 2.40) | Speed: 0.96s/step | ETA: 1.1m
+  [Ep 006/030 | Step 240/300] Loss: 26.675 (Inv: 8.71, Var: 15.71, Cov: 2.26) | Speed: 0.95s/step | ETA: 1.0m
+  [Ep 006/030 | Step 250/300] Loss: 27.655 (Inv: 9.71, Var: 15.54, Cov: 2.41) | Speed: 0.95s/step | ETA: 0.8m
+[CANARY] s250 match=0.647 cross=0.204 img_cos=0.204 resid/shared=1.762 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.41, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 260/300] Loss: 26.764 (Inv: 8.74, Var: 15.66, Cov: 2.36) | Speed: 0.95s/step | ETA: 0.6m
+  [Ep 006/030 | Step 270/300] Loss: 26.841 (Inv: 8.78, Var: 15.76, Cov: 2.30) | Speed: 0.96s/step | ETA: 0.5m
+[CANARY] s275 match=0.661 cross=0.202 img_cos=0.180 resid/shared=1.913 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.41, '2': 5.43, '3': 7.02}
+  [Ep 006/030 | Step 280/300] Loss: 27.033 (Inv: 9.07, Var: 15.62, Cov: 2.34) | Speed: 0.96s/step | ETA: 0.3m
+  [Ep 006/030 | Step 290/300] Loss: 26.329 (Inv: 8.33, Var: 15.65, Cov: 2.35) | Speed: 0.95s/step | ETA: 0.2m
+  [Ep 006/030 | Step 300/300] Loss: 27.942 (Inv: 8.92, Var: 15.75, Cov: 3.28) | Speed: 0.95s/step | ETA: 0.0m
+
+--> Epoch [006/030] COMPLETE Loss: 26.949 (Inv: 8.949, Var: 15.669, Cov: 2.331) Std: 0.370  LR: 1.40e-04  Mom: 0.9962  Time: 285.7s
+
+[CANARY] s0 match=0.671 cross=0.200 img_cos=0.173 resid/shared=1.920 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.41, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 001/300] Loss: 26.217 (Inv: 8.22, Var: 15.58, Cov: 2.42) | Speed: 0.84s/step | ETA: 4.2m
+  [Ep 007/030 | Step 010/300] Loss: 26.130 (Inv: 8.13, Var: 15.78, Cov: 2.22) | Speed: 0.94s/step | ETA: 4.6m
+  [Ep 007/030 | Step 020/300] Loss: 26.563 (Inv: 8.58, Var: 15.69, Cov: 2.30) | Speed: 0.93s/step | ETA: 4.4m
+[CANARY] s25 match=0.660 cross=0.218 img_cos=0.180 resid/shared=1.905 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.42, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 030/300] Loss: 26.525 (Inv: 8.48, Var: 15.40, Cov: 2.65) | Speed: 0.93s/step | ETA: 4.2m
+  [Ep 007/030 | Step 040/300] Loss: 26.516 (Inv: 8.53, Var: 15.75, Cov: 2.24) | Speed: 0.93s/step | ETA: 4.0m
+  [Ep 007/030 | Step 050/300] Loss: 27.616 (Inv: 9.61, Var: 15.59, Cov: 2.41) | Speed: 0.93s/step | ETA: 3.9m
+[CANARY] s50 match=0.653 cross=0.218 img_cos=0.200 resid/shared=1.787 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.42, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 060/300] Loss: 27.772 (Inv: 9.76, Var: 15.55, Cov: 2.46) | Speed: 0.93s/step | ETA: 3.7m
+  [Ep 007/030 | Step 070/300] Loss: 27.606 (Inv: 9.61, Var: 15.62, Cov: 2.37) | Speed: 0.94s/step | ETA: 3.6m
+[CANARY] s75 match=0.670 cross=0.186 img_cos=0.141 resid/shared=2.119 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.42, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 080/300] Loss: 26.529 (Inv: 8.54, Var: 15.62, Cov: 2.37) | Speed: 0.94s/step | ETA: 3.4m
+  [Ep 007/030 | Step 090/300] Loss: 26.924 (Inv: 8.89, Var: 15.65, Cov: 2.39) | Speed: 0.94s/step | ETA: 3.3m
+  [Ep 007/030 | Step 100/300] Loss: 26.604 (Inv: 8.60, Var: 15.70, Cov: 2.30) | Speed: 0.94s/step | ETA: 3.1m
+[CANARY] s100 match=0.641 cross=0.216 img_cos=0.212 resid/shared=1.762 pos_gain=1.001 bridgeW={'0': 1.18, '1': 2.43, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 110/300] Loss: 26.770 (Inv: 8.75, Var: 15.63, Cov: 2.39) | Speed: 0.94s/step | ETA: 3.0m
+  [Ep 007/030 | Step 120/300] Loss: 26.858 (Inv: 8.88, Var: 15.74, Cov: 2.25) | Speed: 0.94s/step | ETA: 2.8m
+[CANARY] s125 match=0.659 cross=0.173 img_cos=0.187 resid/shared=1.853 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.43, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 130/300] Loss: 26.855 (Inv: 8.89, Var: 15.77, Cov: 2.20) | Speed: 0.94s/step | ETA: 2.6m
+  [Ep 007/030 | Step 140/300] Loss: 26.510 (Inv: 8.55, Var: 15.62, Cov: 2.34) | Speed: 0.94s/step | ETA: 2.5m
+  [Ep 007/030 | Step 150/300] Loss: 26.481 (Inv: 8.42, Var: 15.56, Cov: 2.50) | Speed: 0.94s/step | ETA: 2.3m
+[CANARY] s150 match=0.634 cross=0.186 img_cos=0.160 resid/shared=1.987 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.43, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 160/300] Loss: 26.525 (Inv: 8.52, Var: 15.59, Cov: 2.42) | Speed: 0.94s/step | ETA: 2.2m
+  [Ep 007/030 | Step 170/300] Loss: 25.768 (Inv: 7.81, Var: 15.71, Cov: 2.24) | Speed: 0.94s/step | ETA: 2.0m
+[CANARY] s175 match=0.642 cross=0.229 img_cos=0.216 resid/shared=1.725 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.43, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 180/300] Loss: 26.491 (Inv: 8.49, Var: 15.70, Cov: 2.30) | Speed: 0.94s/step | ETA: 1.9m
+  [Ep 007/030 | Step 190/300] Loss: 26.520 (Inv: 8.55, Var: 15.56, Cov: 2.40) | Speed: 0.93s/step | ETA: 1.7m
+  [Ep 007/030 | Step 200/300] Loss: 26.526 (Inv: 8.55, Var: 15.68, Cov: 2.30) | Speed: 0.93s/step | ETA: 1.6m
+[CANARY] s200 match=0.649 cross=0.193 img_cos=0.197 resid/shared=1.814 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.44, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 210/300] Loss: 26.350 (Inv: 8.34, Var: 15.78, Cov: 2.24) | Speed: 0.93s/step | ETA: 1.4m
+  [Ep 007/030 | Step 220/300] Loss: 26.298 (Inv: 8.29, Var: 15.76, Cov: 2.25) | Speed: 0.93s/step | ETA: 1.2m
+[CANARY] s225 match=0.689 cross=0.176 img_cos=0.180 resid/shared=1.876 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.44, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 230/300] Loss: 26.117 (Inv: 8.15, Var: 15.60, Cov: 2.37) | Speed: 0.93s/step | ETA: 1.1m
+  [Ep 007/030 | Step 240/300] Loss: 26.391 (Inv: 8.40, Var: 15.67, Cov: 2.33) | Speed: 0.93s/step | ETA: 0.9m
+  [Ep 007/030 | Step 250/300] Loss: 26.543 (Inv: 8.53, Var: 15.68, Cov: 2.33) | Speed: 0.93s/step | ETA: 0.8m
+[CANARY] s250 match=0.691 cross=0.201 img_cos=0.191 resid/shared=1.837 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.44, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 260/300] Loss: 26.738 (Inv: 8.71, Var: 15.65, Cov: 2.38) | Speed: 0.93s/step | ETA: 0.6m
+  [Ep 007/030 | Step 270/300] Loss: 26.486 (Inv: 8.49, Var: 15.64, Cov: 2.35) | Speed: 0.93s/step | ETA: 0.5m
+[CANARY] s275 match=0.675 cross=0.227 img_cos=0.194 resid/shared=1.843 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.44, '2': 5.43, '3': 7.02}
+  [Ep 007/030 | Step 280/300] Loss: 26.014 (Inv: 8.01, Var: 15.70, Cov: 2.30) | Speed: 0.94s/step | ETA: 0.3m
+  [Ep 007/030 | Step 290/300] Loss: 26.221 (Inv: 8.24, Var: 15.67, Cov: 2.32) | Speed: 0.94s/step | ETA: 0.2m
+  [Ep 007/030 | Step 300/300] Loss: 26.889 (Inv: 7.80, Var: 15.70, Cov: 3.39) | Speed: 0.94s/step | ETA: 0.0m
+
+--> Epoch [007/030] COMPLETE Loss: 26.520 (Inv: 8.515, Var: 15.657, Cov: 2.348) Std: 0.372  LR: 1.60e-04  Mom: 0.9963  Time: 281.1s
+
+[CANARY] s0 match=0.672 cross=0.212 img_cos=0.203 resid/shared=1.790 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.45, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 001/300] Loss: 26.216 (Inv: 8.20, Var: 15.78, Cov: 2.24) | Speed: 0.99s/step | ETA: 5.0m
+  [Ep 008/030 | Step 010/300] Loss: 26.932 (Inv: 8.93, Var: 15.79, Cov: 2.22) | Speed: 1.00s/step | ETA: 4.8m
+  [Ep 008/030 | Step 020/300] Loss: 26.802 (Inv: 8.80, Var: 15.74, Cov: 2.26) | Speed: 0.97s/step | ETA: 4.5m
+[CANARY] s25 match=0.673 cross=0.279 img_cos=0.239 resid/shared=1.631 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.45, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 030/300] Loss: 26.530 (Inv: 8.47, Var: 15.66, Cov: 2.40) | Speed: 0.95s/step | ETA: 4.3m
+  [Ep 008/030 | Step 040/300] Loss: 26.807 (Inv: 8.76, Var: 15.76, Cov: 2.29) | Speed: 0.96s/step | ETA: 4.2m
+  [Ep 008/030 | Step 050/300] Loss: 26.547 (Inv: 8.57, Var: 15.59, Cov: 2.38) | Speed: 0.96s/step | ETA: 4.0m
+[CANARY] s50 match=0.676 cross=0.211 img_cos=0.192 resid/shared=1.855 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.45, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 060/300] Loss: 26.106 (Inv: 8.08, Var: 15.76, Cov: 2.26) | Speed: 0.96s/step | ETA: 3.8m
+  [Ep 008/030 | Step 070/300] Loss: 25.813 (Inv: 7.79, Var: 15.59, Cov: 2.43) | Speed: 0.95s/step | ETA: 3.7m
+[CANARY] s75 match=0.666 cross=0.187 img_cos=0.211 resid/shared=1.723 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.46, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 080/300] Loss: 26.143 (Inv: 8.10, Var: 15.76, Cov: 2.29) | Speed: 0.95s/step | ETA: 3.5m
+  [Ep 008/030 | Step 090/300] Loss: 26.234 (Inv: 8.25, Var: 15.67, Cov: 2.31) | Speed: 0.96s/step | ETA: 3.3m
+  [Ep 008/030 | Step 100/300] Loss: 26.063 (Inv: 8.08, Var: 15.70, Cov: 2.28) | Speed: 0.95s/step | ETA: 3.2m
+[CANARY] s100 match=0.694 cross=0.268 img_cos=0.236 resid/shared=1.658 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.46, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 110/300] Loss: 26.436 (Inv: 8.46, Var: 15.72, Cov: 2.26) | Speed: 0.95s/step | ETA: 3.0m
+  [Ep 008/030 | Step 120/300] Loss: 25.481 (Inv: 7.49, Var: 15.56, Cov: 2.42) | Speed: 0.95s/step | ETA: 2.8m
+[CANARY] s125 match=0.649 cross=0.179 img_cos=0.196 resid/shared=1.799 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.46, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 130/300] Loss: 25.799 (Inv: 7.80, Var: 15.70, Cov: 2.29) | Speed: 0.95s/step | ETA: 2.7m
+  [Ep 008/030 | Step 140/300] Loss: 26.021 (Inv: 8.02, Var: 15.82, Cov: 2.18) | Speed: 0.95s/step | ETA: 2.5m
+  [Ep 008/030 | Step 150/300] Loss: 26.190 (Inv: 8.15, Var: 15.69, Cov: 2.35) | Speed: 0.95s/step | ETA: 2.4m
+[CANARY] s150 match=0.685 cross=0.212 img_cos=0.189 resid/shared=1.839 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.47, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 160/300] Loss: 26.228 (Inv: 8.21, Var: 15.48, Cov: 2.53) | Speed: 0.95s/step | ETA: 2.2m
+  [Ep 008/030 | Step 170/300] Loss: 25.486 (Inv: 7.49, Var: 15.72, Cov: 2.28) | Speed: 0.95s/step | ETA: 2.1m
+[CANARY] s175 match=0.665 cross=0.226 img_cos=0.246 resid/shared=1.598 pos_gain=1.002 bridgeW={'0': 1.18, '1': 2.47, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 180/300] Loss: 25.513 (Inv: 7.45, Var: 15.71, Cov: 2.36) | Speed: 0.95s/step | ETA: 1.9m
+  [Ep 008/030 | Step 190/300] Loss: 26.168 (Inv: 8.15, Var: 15.62, Cov: 2.40) | Speed: 0.95s/step | ETA: 1.7m
+  [Ep 008/030 | Step 200/300] Loss: 25.652 (Inv: 7.64, Var: 15.69, Cov: 2.32) | Speed: 0.95s/step | ETA: 1.6m
+[CANARY] s200 match=0.688 cross=0.221 img_cos=0.209 resid/shared=1.789 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.47, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 210/300] Loss: 25.555 (Inv: 7.55, Var: 15.70, Cov: 2.30) | Speed: 0.95s/step | ETA: 1.4m
+  [Ep 008/030 | Step 220/300] Loss: 25.788 (Inv: 7.80, Var: 15.64, Cov: 2.35) | Speed: 0.95s/step | ETA: 1.3m
+[CANARY] s225 match=0.671 cross=0.235 img_cos=0.216 resid/shared=1.723 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.47, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 230/300] Loss: 26.083 (Inv: 8.06, Var: 15.59, Cov: 2.42) | Speed: 0.95s/step | ETA: 1.1m
+  [Ep 008/030 | Step 240/300] Loss: 25.634 (Inv: 7.62, Var: 15.63, Cov: 2.38) | Speed: 0.95s/step | ETA: 1.0m
+  [Ep 008/030 | Step 250/300] Loss: 26.403 (Inv: 8.34, Var: 15.60, Cov: 2.46) | Speed: 0.95s/step | ETA: 0.8m
+[CANARY] s250 match=0.712 cross=0.182 img_cos=0.182 resid/shared=1.883 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.48, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 260/300] Loss: 26.176 (Inv: 8.16, Var: 15.44, Cov: 2.57) | Speed: 0.95s/step | ETA: 0.6m
+  [Ep 008/030 | Step 270/300] Loss: 25.892 (Inv: 7.92, Var: 15.56, Cov: 2.42) | Speed: 0.95s/step | ETA: 0.5m
+[CANARY] s275 match=0.670 cross=0.228 img_cos=0.219 resid/shared=1.705 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.48, '2': 5.43, '3': 7.02}
+  [Ep 008/030 | Step 280/300] Loss: 26.162 (Inv: 8.12, Var: 15.61, Cov: 2.43) | Speed: 0.95s/step | ETA: 0.3m
+  [Ep 008/030 | Step 290/300] Loss: 25.569 (Inv: 7.53, Var: 15.73, Cov: 2.31) | Speed: 0.95s/step | ETA: 0.2m
+  [Ep 008/030 | Step 300/300] Loss: 26.359 (Inv: 7.24, Var: 15.66, Cov: 3.46) | Speed: 0.95s/step | ETA: 0.0m
+
+--> Epoch [008/030] COMPLETE Loss: 26.013 (Inv: 7.995, Var: 15.656, Cov: 2.361) Std: 0.373  LR: 1.80e-04  Mom: 0.9964  Time: 284.3s
+
+[CANARY] s0 match=0.696 cross=0.243 img_cos=0.223 resid/shared=1.713 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.48, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 001/300] Loss: 25.639 (Inv: 7.61, Var: 15.64, Cov: 2.39) | Speed: 1.13s/step | ETA: 5.6m
+  [Ep 009/030 | Step 010/300] Loss: 25.694 (Inv: 7.68, Var: 15.86, Cov: 2.15) | Speed: 1.02s/step | ETA: 4.9m
+  [Ep 009/030 | Step 020/300] Loss: 25.918 (Inv: 7.88, Var: 15.67, Cov: 2.37) | Speed: 0.97s/step | ETA: 4.5m
+[CANARY] s25 match=0.694 cross=0.237 img_cos=0.240 resid/shared=1.610 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.49, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 030/300] Loss: 25.838 (Inv: 7.83, Var: 15.64, Cov: 2.37) | Speed: 0.96s/step | ETA: 4.3m
+  [Ep 009/030 | Step 040/300] Loss: 25.363 (Inv: 7.36, Var: 15.66, Cov: 2.35) | Speed: 0.95s/step | ETA: 4.1m
+  [Ep 009/030 | Step 050/300] Loss: 26.033 (Inv: 8.00, Var: 15.51, Cov: 2.52) | Speed: 0.96s/step | ETA: 4.0m
+[CANARY] s50 match=0.709 cross=0.213 img_cos=0.211 resid/shared=1.745 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.49, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 060/300] Loss: 25.967 (Inv: 7.91, Var: 15.66, Cov: 2.40) | Speed: 0.96s/step | ETA: 3.8m
+  [Ep 009/030 | Step 070/300] Loss: 26.166 (Inv: 8.17, Var: 15.66, Cov: 2.34) | Speed: 0.96s/step | ETA: 3.7m
+[CANARY] s75 match=0.703 cross=0.233 img_cos=0.210 resid/shared=1.742 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.49, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 080/300] Loss: 26.065 (Inv: 8.02, Var: 15.63, Cov: 2.41) | Speed: 0.96s/step | ETA: 3.5m
+  [Ep 009/030 | Step 090/300] Loss: 25.031 (Inv: 7.01, Var: 15.59, Cov: 2.43) | Speed: 0.95s/step | ETA: 3.3m
+  [Ep 009/030 | Step 100/300] Loss: 25.433 (Inv: 7.42, Var: 15.66, Cov: 2.36) | Speed: 0.95s/step | ETA: 3.2m
+[CANARY] s100 match=0.710 cross=0.238 img_cos=0.233 resid/shared=1.641 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.5, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 110/300] Loss: 26.080 (Inv: 8.08, Var: 15.65, Cov: 2.35) | Speed: 0.95s/step | ETA: 3.0m
+  [Ep 009/030 | Step 120/300] Loss: 25.144 (Inv: 7.09, Var: 15.61, Cov: 2.44) | Speed: 0.95s/step | ETA: 2.8m
+[CANARY] s125 match=0.674 cross=0.238 img_cos=0.206 resid/shared=1.777 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.5, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 130/300] Loss: 25.637 (Inv: 7.66, Var: 15.65, Cov: 2.32) | Speed: 0.95s/step | ETA: 2.7m
+  [Ep 009/030 | Step 140/300] Loss: 25.536 (Inv: 7.50, Var: 15.71, Cov: 2.33) | Speed: 0.96s/step | ETA: 2.6m
+  [Ep 009/030 | Step 150/300] Loss: 25.539 (Inv: 7.52, Var: 15.64, Cov: 2.39) | Speed: 0.96s/step | ETA: 2.4m
+[CANARY] s150 match=0.716 cross=0.248 img_cos=0.190 resid/shared=1.838 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.5, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 160/300] Loss: 25.557 (Inv: 7.51, Var: 15.64, Cov: 2.40) | Speed: 0.96s/step | ETA: 2.2m
+  [Ep 009/030 | Step 170/300] Loss: 25.755 (Inv: 7.75, Var: 15.78, Cov: 2.23) | Speed: 0.96s/step | ETA: 2.1m
+[CANARY] s175 match=0.709 cross=0.244 img_cos=0.223 resid/shared=1.674 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.51, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 180/300] Loss: 25.716 (Inv: 7.75, Var: 15.68, Cov: 2.29) | Speed: 0.96s/step | ETA: 1.9m
+  [Ep 009/030 | Step 190/300] Loss: 25.541 (Inv: 7.50, Var: 15.65, Cov: 2.39) | Speed: 0.96s/step | ETA: 1.8m
+  [Ep 009/030 | Step 200/300] Loss: 25.535 (Inv: 7.52, Var: 15.68, Cov: 2.34) | Speed: 0.97s/step | ETA: 1.6m
+[CANARY] s200 match=0.700 cross=0.241 img_cos=0.247 resid/shared=1.587 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.51, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 210/300] Loss: 26.075 (Inv: 8.02, Var: 15.71, Cov: 2.35) | Speed: 0.97s/step | ETA: 1.5m
+  [Ep 009/030 | Step 220/300] Loss: 25.247 (Inv: 7.25, Var: 15.62, Cov: 2.38) | Speed: 0.97s/step | ETA: 1.3m
+[CANARY] s225 match=0.692 cross=0.196 img_cos=0.205 resid/shared=1.769 pos_gain=1.003 bridgeW={'0': 1.18, '1': 2.51, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 230/300] Loss: 25.228 (Inv: 7.21, Var: 15.63, Cov: 2.39) | Speed: 0.97s/step | ETA: 1.1m
+  [Ep 009/030 | Step 240/300] Loss: 25.302 (Inv: 7.27, Var: 15.50, Cov: 2.54) | Speed: 0.98s/step | ETA: 1.0m
+  [Ep 009/030 | Step 250/300] Loss: 25.653 (Inv: 7.62, Var: 15.66, Cov: 2.37) | Speed: 0.98s/step | ETA: 0.8m
+[CANARY] s250 match=0.703 cross=0.253 img_cos=0.256 resid/shared=1.543 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.52, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 260/300] Loss: 25.849 (Inv: 7.83, Var: 15.69, Cov: 2.32) | Speed: 0.98s/step | ETA: 0.7m
+  [Ep 009/030 | Step 270/300] Loss: 25.266 (Inv: 7.25, Var: 15.61, Cov: 2.41) | Speed: 0.98s/step | ETA: 0.5m
+[CANARY] s275 match=0.689 cross=0.223 img_cos=0.213 resid/shared=1.730 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.52, '2': 5.43, '3': 7.02}
+  [Ep 009/030 | Step 280/300] Loss: 25.567 (Inv: 7.55, Var: 15.50, Cov: 2.51) | Speed: 0.98s/step | ETA: 0.3m
+  [Ep 009/030 | Step 290/300] Loss: 24.689 (Inv: 6.64, Var: 15.67, Cov: 2.37) | Speed: 0.98s/step | ETA: 0.2m
+  [Ep 009/030 | Step 300/300] Loss: 27.086 (Inv: 8.03, Var: 15.81, Cov: 3.25) | Speed: 0.98s/step | ETA: 0.0m
+
+--> Epoch [009/030] COMPLETE Loss: 25.516 (Inv: 7.491, Var: 15.662, Cov: 2.363) Std: 0.367  LR: 2.00e-04  Mom: 0.9965  Time: 295.4s
+
+[CANARY] s0 match=0.703 cross=0.201 img_cos=0.195 resid/shared=1.813 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.52, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 001/300] Loss: 25.407 (Inv: 7.42, Var: 15.75, Cov: 2.24) | Speed: 1.06s/step | ETA: 5.3m
+  [Ep 010/030 | Step 010/300] Loss: 25.194 (Inv: 7.17, Var: 15.74, Cov: 2.29) | Speed: 1.03s/step | ETA: 5.0m
+  [Ep 010/030 | Step 020/300] Loss: 25.099 (Inv: 7.08, Var: 15.62, Cov: 2.40) | Speed: 0.99s/step | ETA: 4.6m
+[CANARY] s25 match=0.731 cross=0.252 img_cos=0.249 resid/shared=1.584 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.53, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 030/300] Loss: 24.994 (Inv: 7.01, Var: 15.71, Cov: 2.27) | Speed: 1.00s/step | ETA: 4.5m
+  [Ep 010/030 | Step 040/300] Loss: 25.956 (Inv: 7.87, Var: 15.64, Cov: 2.44) | Speed: 1.00s/step | ETA: 4.4m
+  [Ep 010/030 | Step 050/300] Loss: 25.709 (Inv: 7.69, Var: 15.68, Cov: 2.33) | Speed: 1.00s/step | ETA: 4.2m
+[CANARY] s50 match=0.721 cross=0.271 img_cos=0.213 resid/shared=1.729 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.53, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 060/300] Loss: 25.448 (Inv: 7.43, Var: 15.68, Cov: 2.34) | Speed: 0.99s/step | ETA: 4.0m
+  [Ep 010/030 | Step 070/300] Loss: 25.678 (Inv: 7.62, Var: 15.57, Cov: 2.48) | Speed: 1.01s/step | ETA: 3.9m
+[CANARY] s75 match=0.726 cross=0.220 img_cos=0.216 resid/shared=1.718 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.53, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 080/300] Loss: 25.023 (Inv: 7.03, Var: 15.77, Cov: 2.23) | Speed: 1.02s/step | ETA: 3.7m
+  [Ep 010/030 | Step 090/300] Loss: 24.743 (Inv: 6.68, Var: 15.69, Cov: 2.37) | Speed: 1.01s/step | ETA: 3.6m
+  [Ep 010/030 | Step 100/300] Loss: 25.287 (Inv: 7.26, Var: 15.55, Cov: 2.48) | Speed: 1.01s/step | ETA: 3.4m
+[CANARY] s100 match=0.704 cross=0.274 img_cos=0.200 resid/shared=1.792 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.54, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 110/300] Loss: 24.844 (Inv: 6.78, Var: 15.59, Cov: 2.47) | Speed: 1.02s/step | ETA: 3.2m
+  [Ep 010/030 | Step 120/300] Loss: 25.064 (Inv: 6.98, Var: 15.79, Cov: 2.29) | Speed: 1.02s/step | ETA: 3.1m
+[CANARY] s125 match=0.698 cross=0.249 img_cos=0.216 resid/shared=1.722 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.54, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 130/300] Loss: 25.429 (Inv: 7.41, Var: 15.70, Cov: 2.32) | Speed: 1.02s/step | ETA: 2.9m
+  [Ep 010/030 | Step 140/300] Loss: 25.275 (Inv: 7.26, Var: 15.59, Cov: 2.42) | Speed: 1.02s/step | ETA: 2.7m
+  [Ep 010/030 | Step 150/300] Loss: 24.977 (Inv: 6.92, Var: 15.66, Cov: 2.39) | Speed: 1.02s/step | ETA: 2.6m
+[CANARY] s150 match=0.707 cross=0.217 img_cos=0.211 resid/shared=1.726 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.54, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 160/300] Loss: 25.004 (Inv: 6.93, Var: 15.69, Cov: 2.38) | Speed: 1.02s/step | ETA: 2.4m
+  [Ep 010/030 | Step 170/300] Loss: 24.795 (Inv: 6.72, Var: 15.69, Cov: 2.38) | Speed: 1.02s/step | ETA: 2.2m
+[CANARY] s175 match=0.739 cross=0.231 img_cos=0.229 resid/shared=1.639 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.55, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 180/300] Loss: 25.129 (Inv: 7.08, Var: 15.60, Cov: 2.46) | Speed: 1.02s/step | ETA: 2.0m
+  [Ep 010/030 | Step 190/300] Loss: 25.034 (Inv: 6.98, Var: 15.82, Cov: 2.24) | Speed: 1.02s/step | ETA: 1.9m
+  [Ep 010/030 | Step 200/300] Loss: 24.951 (Inv: 6.92, Var: 15.72, Cov: 2.32) | Speed: 1.02s/step | ETA: 1.7m
+[CANARY] s200 match=0.714 cross=0.253 img_cos=0.221 resid/shared=1.697 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.55, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 210/300] Loss: 25.151 (Inv: 7.16, Var: 15.70, Cov: 2.28) | Speed: 1.02s/step | ETA: 1.5m
+  [Ep 010/030 | Step 220/300] Loss: 25.033 (Inv: 6.96, Var: 15.63, Cov: 2.44) | Speed: 1.02s/step | ETA: 1.4m
+[CANARY] s225 match=0.732 cross=0.256 img_cos=0.198 resid/shared=1.794 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.56, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 230/300] Loss: 24.483 (Inv: 6.46, Var: 15.66, Cov: 2.37) | Speed: 1.02s/step | ETA: 1.2m
+  [Ep 010/030 | Step 240/300] Loss: 25.101 (Inv: 7.06, Var: 15.83, Cov: 2.20) | Speed: 1.02s/step | ETA: 1.0m
+  [Ep 010/030 | Step 250/300] Loss: 24.951 (Inv: 6.93, Var: 15.75, Cov: 2.27) | Speed: 1.01s/step | ETA: 0.8m
+[CANARY] s250 match=0.726 cross=0.220 img_cos=0.193 resid/shared=1.825 pos_gain=1.004 bridgeW={'0': 1.18, '1': 2.56, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 260/300] Loss: 24.979 (Inv: 6.97, Var: 15.71, Cov: 2.30) | Speed: 1.01s/step | ETA: 0.7m
+  [Ep 010/030 | Step 270/300] Loss: 25.036 (Inv: 7.03, Var: 15.74, Cov: 2.26) | Speed: 1.01s/step | ETA: 0.5m
+[CANARY] s275 match=0.713 cross=0.273 img_cos=0.227 resid/shared=1.675 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.56, '2': 5.43, '3': 7.02}
+  [Ep 010/030 | Step 280/300] Loss: 24.817 (Inv: 6.78, Var: 15.87, Cov: 2.16) | Speed: 1.01s/step | ETA: 0.3m
+  [Ep 010/030 | Step 290/300] Loss: 24.687 (Inv: 6.67, Var: 15.71, Cov: 2.31) | Speed: 1.01s/step | ETA: 0.2m
+  [Ep 010/030 | Step 300/300] Loss: 25.725 (Inv: 6.61, Var: 15.68, Cov: 3.43) | Speed: 1.01s/step | ETA: 0.0m
+
+--> Epoch [010/030] COMPLETE Loss: 25.042 (Inv: 7.004, Var: 15.678, Cov: 2.360) Std: 0.373  LR: 2.00e-04  Mom: 0.9967  Time: 303.6s
+
+  -> Checkpoint saved: ./checkpoints/cub\v7_uniform\jepa_cub_epoch10.pt
+[CANARY] s0 match=0.721 cross=0.265 img_cos=0.241 resid/shared=1.616 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.57, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 001/300] Loss: 25.019 (Inv: 6.96, Var: 15.71, Cov: 2.34) | Speed: 1.15s/step | ETA: 5.7m
+  [Ep 011/030 | Step 010/300] Loss: 24.460 (Inv: 6.45, Var: 15.68, Cov: 2.33) | Speed: 1.03s/step | ETA: 5.0m
+  [Ep 011/030 | Step 020/300] Loss: 24.731 (Inv: 6.71, Var: 15.84, Cov: 2.17) | Speed: 1.05s/step | ETA: 4.9m
+[CANARY] s25 match=0.729 cross=0.262 img_cos=0.226 resid/shared=1.675 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.57, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 030/300] Loss: 24.333 (Inv: 6.23, Var: 15.68, Cov: 2.43) | Speed: 1.05s/step | ETA: 4.7m
+  [Ep 011/030 | Step 040/300] Loss: 24.858 (Inv: 6.80, Var: 15.66, Cov: 2.40) | Speed: 1.04s/step | ETA: 4.5m
+  [Ep 011/030 | Step 050/300] Loss: 24.711 (Inv: 6.68, Var: 15.82, Cov: 2.22) | Speed: 1.03s/step | ETA: 4.3m
+[CANARY] s50 match=0.736 cross=0.215 img_cos=0.194 resid/shared=1.824 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.57, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 060/300] Loss: 25.002 (Inv: 6.93, Var: 15.63, Cov: 2.44) | Speed: 1.03s/step | ETA: 4.1m
+  [Ep 011/030 | Step 070/300] Loss: 25.082 (Inv: 7.03, Var: 15.81, Cov: 2.24) | Speed: 1.04s/step | ETA: 4.0m
+[CANARY] s75 match=0.729 cross=0.251 img_cos=0.218 resid/shared=1.712 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.58, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 080/300] Loss: 24.932 (Inv: 6.91, Var: 15.74, Cov: 2.29) | Speed: 1.04s/step | ETA: 3.8m
+  [Ep 011/030 | Step 090/300] Loss: 24.933 (Inv: 6.90, Var: 15.71, Cov: 2.32) | Speed: 1.04s/step | ETA: 3.6m
+  [Ep 011/030 | Step 100/300] Loss: 24.647 (Inv: 6.60, Var: 15.80, Cov: 2.25) | Speed: 1.03s/step | ETA: 3.4m
+[CANARY] s100 match=0.748 cross=0.281 img_cos=0.227 resid/shared=1.672 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.58, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 110/300] Loss: 24.391 (Inv: 6.38, Var: 15.57, Cov: 2.43) | Speed: 1.02s/step | ETA: 3.2m
+  [Ep 011/030 | Step 120/300] Loss: 24.453 (Inv: 6.42, Var: 15.78, Cov: 2.26) | Speed: 1.02s/step | ETA: 3.1m
+[CANARY] s125 match=0.737 cross=0.292 img_cos=0.246 resid/shared=1.589 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.58, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 130/300] Loss: 25.014 (Inv: 6.96, Var: 15.56, Cov: 2.50) | Speed: 1.02s/step | ETA: 2.9m
+  [Ep 011/030 | Step 140/300] Loss: 25.047 (Inv: 7.03, Var: 15.67, Cov: 2.35) | Speed: 1.02s/step | ETA: 2.7m
+  [Ep 011/030 | Step 150/300] Loss: 24.903 (Inv: 6.87, Var: 15.69, Cov: 2.34) | Speed: 1.02s/step | ETA: 2.5m
+[CANARY] s150 match=0.756 cross=0.282 img_cos=0.235 resid/shared=1.640 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.59, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 160/300] Loss: 24.615 (Inv: 6.60, Var: 15.69, Cov: 2.32) | Speed: 1.02s/step | ETA: 2.4m
+  [Ep 011/030 | Step 170/300] Loss: 23.724 (Inv: 5.71, Var: 15.66, Cov: 2.35) | Speed: 1.02s/step | ETA: 2.2m
+[CANARY] s175 match=0.745 cross=0.256 img_cos=0.209 resid/shared=1.749 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.59, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 180/300] Loss: 24.396 (Inv: 6.31, Var: 15.67, Cov: 2.41) | Speed: 1.02s/step | ETA: 2.0m
+  [Ep 011/030 | Step 190/300] Loss: 24.358 (Inv: 6.34, Var: 15.70, Cov: 2.31) | Speed: 1.02s/step | ETA: 1.9m
+  [Ep 011/030 | Step 200/300] Loss: 24.424 (Inv: 6.40, Var: 15.66, Cov: 2.37) | Speed: 1.02s/step | ETA: 1.7m
+[CANARY] s200 match=0.762 cross=0.280 img_cos=0.230 resid/shared=1.655 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.59, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 210/300] Loss: 23.859 (Inv: 5.84, Var: 15.76, Cov: 2.26) | Speed: 1.02s/step | ETA: 1.5m
+  [Ep 011/030 | Step 220/300] Loss: 24.167 (Inv: 6.17, Var: 15.69, Cov: 2.31) | Speed: 1.02s/step | ETA: 1.4m
+[CANARY] s225 match=0.741 cross=0.262 img_cos=0.230 resid/shared=1.661 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.6, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 230/300] Loss: 24.613 (Inv: 6.63, Var: 15.62, Cov: 2.36) | Speed: 1.02s/step | ETA: 1.2m
+  [Ep 011/030 | Step 240/300] Loss: 25.074 (Inv: 6.99, Var: 15.80, Cov: 2.28) | Speed: 1.03s/step | ETA: 1.0m
+  [Ep 011/030 | Step 250/300] Loss: 24.901 (Inv: 6.88, Var: 15.72, Cov: 2.30) | Speed: 1.03s/step | ETA: 0.9m
+[CANARY] s250 match=0.772 cross=0.260 img_cos=0.223 resid/shared=1.684 pos_gain=1.005 bridgeW={'0': 1.18, '1': 2.6, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 260/300] Loss: 24.237 (Inv: 6.19, Var: 15.71, Cov: 2.33) | Speed: 1.03s/step | ETA: 0.7m
+  [Ep 011/030 | Step 270/300] Loss: 24.427 (Inv: 6.41, Var: 15.73, Cov: 2.29) | Speed: 1.03s/step | ETA: 0.5m
+[CANARY] s275 match=0.745 cross=0.294 img_cos=0.226 resid/shared=1.687 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.6, '2': 5.43, '3': 7.02}
+  [Ep 011/030 | Step 280/300] Loss: 24.628 (Inv: 6.61, Var: 15.74, Cov: 2.28) | Speed: 1.03s/step | ETA: 0.3m
+  [Ep 011/030 | Step 290/300] Loss: 24.059 (Inv: 6.02, Var: 15.82, Cov: 2.22) | Speed: 1.03s/step | ETA: 0.2m
+  [Ep 011/030 | Step 300/300] Loss: 25.456 (Inv: 6.30, Var: 15.67, Cov: 3.49) | Speed: 1.03s/step | ETA: 0.0m
+
+--> Epoch [011/030] COMPLETE Loss: 24.579 (Inv: 6.538, Var: 15.691, Cov: 2.350) Std: 0.373  LR: 1.99e-04  Mom: 0.9968  Time: 309.7s
+
+[CANARY] s0 match=0.752 cross=0.262 img_cos=0.214 resid/shared=1.740 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.61, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 001/300] Loss: 24.195 (Inv: 6.19, Var: 15.58, Cov: 2.42) | Speed: 1.02s/step | ETA: 5.1m
+  [Ep 012/030 | Step 010/300] Loss: 25.104 (Inv: 7.05, Var: 15.72, Cov: 2.33) | Speed: 1.03s/step | ETA: 5.0m
+  [Ep 012/030 | Step 020/300] Loss: 24.025 (Inv: 5.95, Var: 15.62, Cov: 2.46) | Speed: 0.98s/step | ETA: 4.6m
+[CANARY] s25 match=0.760 cross=0.260 img_cos=0.222 resid/shared=1.695 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.61, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 030/300] Loss: 24.665 (Inv: 6.61, Var: 15.49, Cov: 2.57) | Speed: 0.97s/step | ETA: 4.4m
+  [Ep 012/030 | Step 040/300] Loss: 24.062 (Inv: 6.03, Var: 15.61, Cov: 2.43) | Speed: 0.97s/step | ETA: 4.2m
+  [Ep 012/030 | Step 050/300] Loss: 24.706 (Inv: 6.67, Var: 15.60, Cov: 2.43) | Speed: 0.98s/step | ETA: 4.1m
+[CANARY] s50 match=0.748 cross=0.237 img_cos=0.209 resid/shared=1.758 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.61, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 060/300] Loss: 24.495 (Inv: 6.41, Var: 15.58, Cov: 2.50) | Speed: 0.98s/step | ETA: 3.9m
+  [Ep 012/030 | Step 070/300] Loss: 24.099 (Inv: 6.08, Var: 15.72, Cov: 2.31) | Speed: 0.98s/step | ETA: 3.8m
+[CANARY] s75 match=0.754 cross=0.275 img_cos=0.212 resid/shared=1.744 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.62, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 080/300] Loss: 24.523 (Inv: 6.47, Var: 15.82, Cov: 2.23) | Speed: 0.98s/step | ETA: 3.6m
+  [Ep 012/030 | Step 090/300] Loss: 24.380 (Inv: 6.35, Var: 15.69, Cov: 2.34) | Speed: 0.98s/step | ETA: 3.4m
+  [Ep 012/030 | Step 100/300] Loss: 24.121 (Inv: 6.09, Var: 15.81, Cov: 2.22) | Speed: 0.97s/step | ETA: 3.2m
+[CANARY] s100 match=0.755 cross=0.261 img_cos=0.257 resid/shared=1.562 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.62, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 110/300] Loss: 24.097 (Inv: 6.04, Var: 15.68, Cov: 2.38) | Speed: 0.97s/step | ETA: 3.1m
+  [Ep 012/030 | Step 120/300] Loss: 24.021 (Inv: 5.96, Var: 15.62, Cov: 2.44) | Speed: 0.98s/step | ETA: 2.9m
+[CANARY] s125 match=0.738 cross=0.251 img_cos=0.211 resid/shared=1.731 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.62, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 130/300] Loss: 24.199 (Inv: 6.18, Var: 15.91, Cov: 2.11) | Speed: 0.98s/step | ETA: 2.8m
+  [Ep 012/030 | Step 140/300] Loss: 23.681 (Inv: 5.67, Var: 15.54, Cov: 2.46) | Speed: 0.97s/step | ETA: 2.6m
+  [Ep 012/030 | Step 150/300] Loss: 23.902 (Inv: 5.88, Var: 15.81, Cov: 2.21) | Speed: 0.97s/step | ETA: 2.4m
+[CANARY] s150 match=0.763 cross=0.258 img_cos=0.202 resid/shared=1.785 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.63, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 160/300] Loss: 24.049 (Inv: 6.04, Var: 15.79, Cov: 2.22) | Speed: 0.98s/step | ETA: 2.3m
+  [Ep 012/030 | Step 170/300] Loss: 23.874 (Inv: 5.84, Var: 15.62, Cov: 2.42) | Speed: 0.98s/step | ETA: 2.1m
+[CANARY] s175 match=0.752 cross=0.288 img_cos=0.224 resid/shared=1.682 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.63, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 180/300] Loss: 24.404 (Inv: 6.41, Var: 15.84, Cov: 2.15) | Speed: 0.98s/step | ETA: 2.0m
+  [Ep 012/030 | Step 190/300] Loss: 24.650 (Inv: 6.63, Var: 15.57, Cov: 2.45) | Speed: 0.98s/step | ETA: 1.8m
+  [Ep 012/030 | Step 200/300] Loss: 23.981 (Inv: 5.89, Var: 15.57, Cov: 2.53) | Speed: 0.97s/step | ETA: 1.6m
+[CANARY] s200 match=0.743 cross=0.282 img_cos=0.216 resid/shared=1.715 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.63, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 210/300] Loss: 24.187 (Inv: 6.20, Var: 15.77, Cov: 2.22) | Speed: 0.97s/step | ETA: 1.5m
+  [Ep 012/030 | Step 220/300] Loss: 24.404 (Inv: 6.35, Var: 15.68, Cov: 2.38) | Speed: 0.97s/step | ETA: 1.3m
+[CANARY] s225 match=0.744 cross=0.301 img_cos=0.242 resid/shared=1.628 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.63, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 230/300] Loss: 24.230 (Inv: 6.21, Var: 15.61, Cov: 2.41) | Speed: 0.98s/step | ETA: 1.1m
+  [Ep 012/030 | Step 240/300] Loss: 24.421 (Inv: 6.39, Var: 15.84, Cov: 2.19) | Speed: 0.98s/step | ETA: 1.0m
+  [Ep 012/030 | Step 250/300] Loss: 24.035 (Inv: 6.03, Var: 15.59, Cov: 2.42) | Speed: 0.98s/step | ETA: 0.8m
+[CANARY] s250 match=0.740 cross=0.301 img_cos=0.211 resid/shared=1.744 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.64, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 260/300] Loss: 24.368 (Inv: 6.30, Var: 15.84, Cov: 2.23) | Speed: 0.98s/step | ETA: 0.7m
+  [Ep 012/030 | Step 270/300] Loss: 23.768 (Inv: 5.72, Var: 15.73, Cov: 2.32) | Speed: 0.98s/step | ETA: 0.5m
+[CANARY] s275 match=0.749 cross=0.287 img_cos=0.215 resid/shared=1.726 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.64, '2': 5.43, '3': 7.02}
+  [Ep 012/030 | Step 280/300] Loss: 23.999 (Inv: 5.93, Var: 15.86, Cov: 2.21) | Speed: 0.97s/step | ETA: 0.3m
+  [Ep 012/030 | Step 290/300] Loss: 24.364 (Inv: 6.34, Var: 15.80, Cov: 2.23) | Speed: 0.98s/step | ETA: 0.2m
+  [Ep 012/030 | Step 300/300] Loss: 25.146 (Inv: 6.17, Var: 15.88, Cov: 3.10) | Speed: 0.97s/step | ETA: 0.0m
+
+--> Epoch [012/030] COMPLETE Loss: 24.211 (Inv: 6.176, Var: 15.691, Cov: 2.344) Std: 0.365  LR: 1.95e-04  Mom: 0.9969  Time: 292.4s
+
+[CANARY] s0 match=0.779 cross=0.305 img_cos=0.235 resid/shared=1.640 pos_gain=1.006 bridgeW={'0': 1.18, '1': 2.64, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 001/300] Loss: 23.539 (Inv: 5.54, Var: 15.65, Cov: 2.36) | Speed: 0.98s/step | ETA: 4.9m
+  [Ep 013/030 | Step 010/300] Loss: 24.027 (Inv: 6.00, Var: 16.01, Cov: 2.02) | Speed: 1.00s/step | ETA: 4.9m
+  [Ep 013/030 | Step 020/300] Loss: 24.209 (Inv: 6.18, Var: 15.48, Cov: 2.54) | Speed: 0.97s/step | ETA: 4.5m
+[CANARY] s25 match=0.762 cross=0.295 img_cos=0.234 resid/shared=1.649 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.65, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 030/300] Loss: 24.201 (Inv: 6.14, Var: 15.88, Cov: 2.17) | Speed: 0.98s/step | ETA: 4.4m
+  [Ep 013/030 | Step 040/300] Loss: 23.544 (Inv: 5.54, Var: 15.59, Cov: 2.41) | Speed: 0.97s/step | ETA: 4.2m
+  [Ep 013/030 | Step 050/300] Loss: 24.385 (Inv: 6.31, Var: 15.78, Cov: 2.29) | Speed: 0.96s/step | ETA: 4.0m
+[CANARY] s50 match=0.763 cross=0.290 img_cos=0.244 resid/shared=1.594 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.65, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 060/300] Loss: 23.579 (Inv: 5.51, Var: 15.67, Cov: 2.39) | Speed: 0.97s/step | ETA: 3.9m
+  [Ep 013/030 | Step 070/300] Loss: 23.595 (Inv: 5.60, Var: 15.74, Cov: 2.25) | Speed: 0.96s/step | ETA: 3.7m
+[CANARY] s75 match=0.751 cross=0.278 img_cos=0.222 resid/shared=1.713 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.65, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 080/300] Loss: 23.229 (Inv: 5.20, Var: 15.70, Cov: 2.33) | Speed: 0.96s/step | ETA: 3.5m
+  [Ep 013/030 | Step 090/300] Loss: 24.027 (Inv: 5.99, Var: 15.68, Cov: 2.35) | Speed: 0.97s/step | ETA: 3.4m
+  [Ep 013/030 | Step 100/300] Loss: 24.145 (Inv: 6.13, Var: 15.72, Cov: 2.30) | Speed: 0.97s/step | ETA: 3.2m
+[CANARY] s100 match=0.772 cross=0.256 img_cos=0.232 resid/shared=1.646 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.65, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 110/300] Loss: 23.589 (Inv: 5.54, Var: 15.66, Cov: 2.40) | Speed: 0.96s/step | ETA: 3.1m
+  [Ep 013/030 | Step 120/300] Loss: 23.856 (Inv: 5.85, Var: 15.77, Cov: 2.24) | Speed: 0.97s/step | ETA: 2.9m
+[CANARY] s125 match=0.766 cross=0.282 img_cos=0.251 resid/shared=1.588 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.66, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 130/300] Loss: 24.071 (Inv: 6.07, Var: 15.70, Cov: 2.30) | Speed: 0.97s/step | ETA: 2.8m
+  [Ep 013/030 | Step 140/300] Loss: 23.489 (Inv: 5.49, Var: 15.62, Cov: 2.38) | Speed: 0.97s/step | ETA: 2.6m
+  [Ep 013/030 | Step 150/300] Loss: 23.911 (Inv: 5.87, Var: 15.66, Cov: 2.38) | Speed: 0.97s/step | ETA: 2.4m
+[CANARY] s150 match=0.749 cross=0.278 img_cos=0.224 resid/shared=1.683 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.66, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 160/300] Loss: 24.282 (Inv: 6.31, Var: 15.65, Cov: 2.32) | Speed: 0.97s/step | ETA: 2.3m
+  [Ep 013/030 | Step 170/300] Loss: 23.950 (Inv: 5.96, Var: 15.53, Cov: 2.46) | Speed: 0.97s/step | ETA: 2.1m
+[CANARY] s175 match=0.768 cross=0.301 img_cos=0.236 resid/shared=1.646 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.66, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 180/300] Loss: 23.630 (Inv: 5.59, Var: 15.62, Cov: 2.42) | Speed: 0.97s/step | ETA: 1.9m
+  [Ep 013/030 | Step 190/300] Loss: 24.213 (Inv: 6.21, Var: 15.78, Cov: 2.22) | Speed: 0.96s/step | ETA: 1.8m
+  [Ep 013/030 | Step 200/300] Loss: 23.716 (Inv: 5.70, Var: 15.55, Cov: 2.47) | Speed: 0.96s/step | ETA: 1.6m
+[CANARY] s200 match=0.779 cross=0.273 img_cos=0.218 resid/shared=1.711 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.67, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 210/300] Loss: 23.720 (Inv: 5.71, Var: 15.55, Cov: 2.46) | Speed: 0.96s/step | ETA: 1.4m
+  [Ep 013/030 | Step 220/300] Loss: 24.375 (Inv: 6.33, Var: 15.49, Cov: 2.55) | Speed: 0.96s/step | ETA: 1.3m
+[CANARY] s225 match=0.752 cross=0.302 img_cos=0.255 resid/shared=1.575 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.67, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 230/300] Loss: 23.723 (Inv: 5.71, Var: 15.59, Cov: 2.42) | Speed: 0.96s/step | ETA: 1.1m
+  [Ep 013/030 | Step 240/300] Loss: 23.178 (Inv: 5.16, Var: 15.65, Cov: 2.37) | Speed: 0.96s/step | ETA: 1.0m
+  [Ep 013/030 | Step 250/300] Loss: 23.840 (Inv: 5.85, Var: 15.82, Cov: 2.17) | Speed: 0.96s/step | ETA: 0.8m
+[CANARY] s250 match=0.770 cross=0.299 img_cos=0.222 resid/shared=1.683 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.67, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 260/300] Loss: 23.735 (Inv: 5.72, Var: 15.62, Cov: 2.40) | Speed: 0.96s/step | ETA: 0.6m
+  [Ep 013/030 | Step 270/300] Loss: 23.478 (Inv: 5.45, Var: 15.76, Cov: 2.27) | Speed: 0.96s/step | ETA: 0.5m
+[CANARY] s275 match=0.751 cross=0.308 img_cos=0.251 resid/shared=1.574 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.67, '2': 5.43, '3': 7.02}
+  [Ep 013/030 | Step 280/300] Loss: 23.674 (Inv: 5.68, Var: 15.76, Cov: 2.23) | Speed: 0.96s/step | ETA: 0.3m
+  [Ep 013/030 | Step 290/300] Loss: 23.818 (Inv: 5.81, Var: 15.57, Cov: 2.43) | Speed: 0.96s/step | ETA: 0.2m
+  [Ep 013/030 | Step 300/300] Loss: 24.790 (Inv: 5.68, Var: 15.79, Cov: 3.32) | Speed: 0.96s/step | ETA: 0.0m
+
+--> Epoch [013/030] COMPLETE Loss: 23.870 (Inv: 5.845, Var: 15.682, Cov: 2.344) Std: 0.368  LR: 1.89e-04  Mom: 0.9971  Time: 288.6s
+
+[CANARY] s0 match=0.775 cross=0.300 img_cos=0.237 resid/shared=1.642 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.68, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 001/300] Loss: 23.629 (Inv: 5.63, Var: 15.71, Cov: 2.29) | Speed: 0.90s/step | ETA: 4.5m
+  [Ep 014/030 | Step 010/300] Loss: 23.978 (Inv: 5.96, Var: 15.78, Cov: 2.24) | Speed: 0.98s/step | ETA: 4.8m
+  [Ep 014/030 | Step 020/300] Loss: 23.740 (Inv: 5.72, Var: 15.64, Cov: 2.38) | Speed: 0.99s/step | ETA: 4.6m
+[CANARY] s25 match=0.756 cross=0.282 img_cos=0.224 resid/shared=1.683 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.68, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 030/300] Loss: 23.667 (Inv: 5.63, Var: 15.81, Cov: 2.22) | Speed: 0.99s/step | ETA: 4.5m
+  [Ep 014/030 | Step 040/300] Loss: 23.649 (Inv: 5.60, Var: 15.75, Cov: 2.30) | Speed: 0.98s/step | ETA: 4.3m
+  [Ep 014/030 | Step 050/300] Loss: 23.672 (Inv: 5.65, Var: 15.72, Cov: 2.31) | Speed: 0.97s/step | ETA: 4.0m
+[CANARY] s50 match=0.779 cross=0.315 img_cos=0.245 resid/shared=1.604 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.68, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 060/300] Loss: 23.318 (Inv: 5.26, Var: 15.84, Cov: 2.21) | Speed: 0.96s/step | ETA: 3.8m
+  [Ep 014/030 | Step 070/300] Loss: 23.461 (Inv: 5.43, Var: 15.65, Cov: 2.38) | Speed: 0.95s/step | ETA: 3.6m
+[CANARY] s75 match=0.765 cross=0.313 img_cos=0.219 resid/shared=1.697 pos_gain=1.007 bridgeW={'0': 1.18, '1': 2.69, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 080/300] Loss: 23.199 (Inv: 5.20, Var: 15.73, Cov: 2.26) | Speed: 0.94s/step | ETA: 3.4m
+  [Ep 014/030 | Step 090/300] Loss: 23.695 (Inv: 5.69, Var: 15.79, Cov: 2.21) | Speed: 0.93s/step | ETA: 3.3m
+  [Ep 014/030 | Step 100/300] Loss: 23.661 (Inv: 5.66, Var: 15.76, Cov: 2.24) | Speed: 0.93s/step | ETA: 3.1m
+[CANARY] s100 match=0.769 cross=0.304 img_cos=0.231 resid/shared=1.651 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.69, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 110/300] Loss: 23.419 (Inv: 5.36, Var: 15.68, Cov: 2.38) | Speed: 0.93s/step | ETA: 2.9m
+  [Ep 014/030 | Step 120/300] Loss: 23.940 (Inv: 5.91, Var: 15.65, Cov: 2.38) | Speed: 0.92s/step | ETA: 2.8m
+[CANARY] s125 match=0.772 cross=0.296 img_cos=0.238 resid/shared=1.627 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.69, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 130/300] Loss: 24.106 (Inv: 6.07, Var: 15.91, Cov: 2.13) | Speed: 0.92s/step | ETA: 2.6m
+  [Ep 014/030 | Step 140/300] Loss: 23.510 (Inv: 5.51, Var: 15.63, Cov: 2.36) | Speed: 0.93s/step | ETA: 2.5m
+  [Ep 014/030 | Step 150/300] Loss: 23.868 (Inv: 5.85, Var: 15.59, Cov: 2.43) | Speed: 0.93s/step | ETA: 2.3m
+[CANARY] s150 match=0.787 cross=0.286 img_cos=0.267 resid/shared=1.531 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.69, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 160/300] Loss: 23.684 (Inv: 5.66, Var: 15.65, Cov: 2.37) | Speed: 0.93s/step | ETA: 2.2m
+  [Ep 014/030 | Step 170/300] Loss: 23.025 (Inv: 4.96, Var: 15.81, Cov: 2.25) | Speed: 0.93s/step | ETA: 2.0m
+[CANARY] s175 match=0.775 cross=0.302 img_cos=0.219 resid/shared=1.708 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.7, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 180/300] Loss: 23.594 (Inv: 5.57, Var: 15.82, Cov: 2.20) | Speed: 0.93s/step | ETA: 1.9m
+  [Ep 014/030 | Step 190/300] Loss: 23.884 (Inv: 5.90, Var: 15.71, Cov: 2.28) | Speed: 0.93s/step | ETA: 1.7m
+  [Ep 014/030 | Step 200/300] Loss: 23.203 (Inv: 5.17, Var: 15.66, Cov: 2.37) | Speed: 0.93s/step | ETA: 1.6m
+[CANARY] s200 match=0.782 cross=0.333 img_cos=0.288 resid/shared=1.463 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.7, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 210/300] Loss: 23.836 (Inv: 5.86, Var: 15.54, Cov: 2.44) | Speed: 0.93s/step | ETA: 1.4m
+  [Ep 014/030 | Step 220/300] Loss: 23.488 (Inv: 5.48, Var: 15.85, Cov: 2.16) | Speed: 0.93s/step | ETA: 1.2m
+[CANARY] s225 match=0.768 cross=0.295 img_cos=0.252 resid/shared=1.576 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.7, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 230/300] Loss: 23.602 (Inv: 5.60, Var: 15.75, Cov: 2.26) | Speed: 0.93s/step | ETA: 1.1m
+  [Ep 014/030 | Step 240/300] Loss: 23.508 (Inv: 5.49, Var: 15.71, Cov: 2.30) | Speed: 0.93s/step | ETA: 0.9m
+  [Ep 014/030 | Step 250/300] Loss: 23.280 (Inv: 5.29, Var: 15.78, Cov: 2.21) | Speed: 0.93s/step | ETA: 0.8m
+[CANARY] s250 match=0.790 cross=0.324 img_cos=0.257 resid/shared=1.551 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.7, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 260/300] Loss: 23.449 (Inv: 5.41, Var: 15.64, Cov: 2.40) | Speed: 0.93s/step | ETA: 0.6m
+  [Ep 014/030 | Step 270/300] Loss: 23.476 (Inv: 5.47, Var: 15.67, Cov: 2.34) | Speed: 0.92s/step | ETA: 0.5m
+[CANARY] s275 match=0.790 cross=0.285 img_cos=0.239 resid/shared=1.616 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.71, '2': 5.43, '3': 7.02}
+  [Ep 014/030 | Step 280/300] Loss: 23.517 (Inv: 5.52, Var: 15.73, Cov: 2.27) | Speed: 0.92s/step | ETA: 0.3m
+  [Ep 014/030 | Step 290/300] Loss: 23.978 (Inv: 5.97, Var: 15.65, Cov: 2.35) | Speed: 0.92s/step | ETA: 0.2m
+  [Ep 014/030 | Step 300/300] Loss: 24.806 (Inv: 5.70, Var: 15.70, Cov: 3.41) | Speed: 0.92s/step | ETA: 0.0m
+
+--> Epoch [014/030] COMPLETE Loss: 23.607 (Inv: 5.583, Var: 15.680, Cov: 2.344) Std: 0.372  LR: 1.81e-04  Mom: 0.9973  Time: 276.9s
+
+[CANARY] s0 match=0.768 cross=0.302 img_cos=0.238 resid/shared=1.629 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.71, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 001/300] Loss: 23.813 (Inv: 5.81, Var: 15.81, Cov: 2.20) | Speed: 0.97s/step | ETA: 4.8m
+  [Ep 015/030 | Step 010/300] Loss: 23.939 (Inv: 5.89, Var: 15.74, Cov: 2.31) | Speed: 0.92s/step | ETA: 4.4m
+  [Ep 015/030 | Step 020/300] Loss: 23.419 (Inv: 5.41, Var: 15.77, Cov: 2.23) | Speed: 0.93s/step | ETA: 4.3m
+[CANARY] s25 match=0.798 cross=0.329 img_cos=0.271 resid/shared=1.503 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.71, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 030/300] Loss: 23.854 (Inv: 5.84, Var: 15.69, Cov: 2.33) | Speed: 0.93s/step | ETA: 4.2m
+  [Ep 015/030 | Step 040/300] Loss: 23.156 (Inv: 5.15, Var: 15.71, Cov: 2.29) | Speed: 0.94s/step | ETA: 4.1m
+  [Ep 015/030 | Step 050/300] Loss: 23.775 (Inv: 5.77, Var: 15.52, Cov: 2.49) | Speed: 0.94s/step | ETA: 3.9m
+[CANARY] s50 match=0.785 cross=0.292 img_cos=0.238 resid/shared=1.624 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.71, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 060/300] Loss: 23.908 (Inv: 5.90, Var: 15.67, Cov: 2.34) | Speed: 0.94s/step | ETA: 3.8m
+  [Ep 015/030 | Step 070/300] Loss: 23.595 (Inv: 5.60, Var: 15.58, Cov: 2.41) | Speed: 0.93s/step | ETA: 3.6m
+[CANARY] s75 match=0.789 cross=0.282 img_cos=0.249 resid/shared=1.587 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.71, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 080/300] Loss: 23.749 (Inv: 5.72, Var: 15.62, Cov: 2.41) | Speed: 0.93s/step | ETA: 3.4m
+  [Ep 015/030 | Step 090/300] Loss: 22.616 (Inv: 4.56, Var: 15.73, Cov: 2.32) | Speed: 0.93s/step | ETA: 3.3m
+  [Ep 015/030 | Step 100/300] Loss: 24.006 (Inv: 5.99, Var: 15.88, Cov: 2.14) | Speed: 0.93s/step | ETA: 3.1m
+[CANARY] s100 match=0.761 cross=0.284 img_cos=0.218 resid/shared=1.704 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.72, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 110/300] Loss: 22.934 (Inv: 4.92, Var: 15.50, Cov: 2.52) | Speed: 0.93s/step | ETA: 2.9m
+  [Ep 015/030 | Step 120/300] Loss: 23.621 (Inv: 5.56, Var: 15.61, Cov: 2.45) | Speed: 0.93s/step | ETA: 2.8m
+[CANARY] s125 match=0.775 cross=0.281 img_cos=0.262 resid/shared=1.543 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.72, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 130/300] Loss: 23.693 (Inv: 5.68, Var: 15.69, Cov: 2.32) | Speed: 0.92s/step | ETA: 2.6m
+  [Ep 015/030 | Step 140/300] Loss: 23.303 (Inv: 5.29, Var: 15.65, Cov: 2.36) | Speed: 0.92s/step | ETA: 2.5m
+  [Ep 015/030 | Step 150/300] Loss: 23.361 (Inv: 5.34, Var: 15.68, Cov: 2.34) | Speed: 0.92s/step | ETA: 2.3m
+[CANARY] s150 match=0.789 cross=0.326 img_cos=0.232 resid/shared=1.647 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.72, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 160/300] Loss: 23.689 (Inv: 5.67, Var: 15.63, Cov: 2.38) | Speed: 0.91s/step | ETA: 2.1m
+  [Ep 015/030 | Step 170/300] Loss: 23.221 (Inv: 5.22, Var: 15.54, Cov: 2.46) | Speed: 0.92s/step | ETA: 2.0m
+[CANARY] s175 match=0.778 cross=0.310 img_cos=0.265 resid/shared=1.530 pos_gain=1.008 bridgeW={'0': 1.18, '1': 2.72, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 180/300] Loss: 22.939 (Inv: 4.95, Var: 15.61, Cov: 2.38) | Speed: 0.91s/step | ETA: 1.8m
+  [Ep 015/030 | Step 190/300] Loss: 23.142 (Inv: 5.10, Var: 15.53, Cov: 2.51) | Speed: 0.91s/step | ETA: 1.7m
+  [Ep 015/030 | Step 200/300] Loss: 23.354 (Inv: 5.36, Var: 15.70, Cov: 2.29) | Speed: 0.91s/step | ETA: 1.5m
+[CANARY] s200 match=0.781 cross=0.312 img_cos=0.248 resid/shared=1.620 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.73, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 210/300] Loss: 23.424 (Inv: 5.46, Var: 15.63, Cov: 2.34) | Speed: 0.92s/step | ETA: 1.4m
+  [Ep 015/030 | Step 220/300] Loss: 23.450 (Inv: 5.46, Var: 15.66, Cov: 2.33) | Speed: 0.92s/step | ETA: 1.2m
+[CANARY] s225 match=0.789 cross=0.291 img_cos=0.240 resid/shared=1.624 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.73, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 230/300] Loss: 23.558 (Inv: 5.55, Var: 15.84, Cov: 2.17) | Speed: 0.92s/step | ETA: 1.1m
+  [Ep 015/030 | Step 240/300] Loss: 23.443 (Inv: 5.44, Var: 15.58, Cov: 2.42) | Speed: 0.92s/step | ETA: 0.9m
+  [Ep 015/030 | Step 250/300] Loss: 22.984 (Inv: 4.93, Var: 15.67, Cov: 2.39) | Speed: 0.92s/step | ETA: 0.8m
+[CANARY] s250 match=0.789 cross=0.285 img_cos=0.232 resid/shared=1.667 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.73, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 260/300] Loss: 23.254 (Inv: 5.20, Var: 15.49, Cov: 2.57) | Speed: 0.91s/step | ETA: 0.6m
+  [Ep 015/030 | Step 270/300] Loss: 23.270 (Inv: 5.25, Var: 15.51, Cov: 2.51) | Speed: 0.91s/step | ETA: 0.5m
+[CANARY] s275 match=0.797 cross=0.328 img_cos=0.267 resid/shared=1.527 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.73, '2': 5.43, '3': 7.02}
+  [Ep 015/030 | Step 280/300] Loss: 22.841 (Inv: 4.86, Var: 15.76, Cov: 2.22) | Speed: 0.91s/step | ETA: 0.3m
+  [Ep 015/030 | Step 290/300] Loss: 23.864 (Inv: 5.83, Var: 15.56, Cov: 2.47) | Speed: 0.91s/step | ETA: 0.2m
+  [Ep 015/030 | Step 300/300] Loss: 24.926 (Inv: 5.77, Var: 15.74, Cov: 3.41) | Speed: 0.91s/step | ETA: 0.0m
+
+--> Epoch [015/030] COMPLETE Loss: 23.399 (Inv: 5.383, Var: 15.672, Cov: 2.345) Std: 0.370  LR: 1.71e-04  Mom: 0.9974  Time: 274.4s
+
+  -> Checkpoint saved: ./checkpoints/cub\v7_uniform\jepa_cub_epoch15.pt
+[CANARY] s0 match=0.796 cross=0.299 img_cos=0.266 resid/shared=1.527 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.73, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 001/300] Loss: 23.144 (Inv: 5.10, Var: 15.63, Cov: 2.41) | Speed: 1.27s/step | ETA: 6.3m
+  [Ep 016/030 | Step 010/300] Loss: 23.422 (Inv: 5.44, Var: 15.77, Cov: 2.20) | Speed: 0.97s/step | ETA: 4.7m
+  [Ep 016/030 | Step 020/300] Loss: 22.906 (Inv: 4.91, Var: 15.62, Cov: 2.38) | Speed: 0.96s/step | ETA: 4.5m
+[CANARY] s25 match=0.808 cross=0.312 img_cos=0.261 resid/shared=1.547 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.74, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 030/300] Loss: 23.386 (Inv: 5.36, Var: 15.66, Cov: 2.37) | Speed: 0.96s/step | ETA: 4.3m
+  [Ep 016/030 | Step 040/300] Loss: 23.296 (Inv: 5.29, Var: 15.60, Cov: 2.40) | Speed: 0.95s/step | ETA: 4.1m
+  [Ep 016/030 | Step 050/300] Loss: 23.043 (Inv: 5.06, Var: 15.54, Cov: 2.45) | Speed: 0.94s/step | ETA: 3.9m
+[CANARY] s50 match=0.797 cross=0.294 img_cos=0.237 resid/shared=1.629 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.74, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 060/300] Loss: 23.351 (Inv: 5.35, Var: 15.69, Cov: 2.31) | Speed: 0.93s/step | ETA: 3.7m
+  [Ep 016/030 | Step 070/300] Loss: 22.988 (Inv: 4.99, Var: 15.62, Cov: 2.37) | Speed: 0.93s/step | ETA: 3.5m
+[CANARY] s75 match=0.803 cross=0.314 img_cos=0.228 resid/shared=1.677 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.74, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 080/300] Loss: 23.034 (Inv: 5.04, Var: 15.58, Cov: 2.41) | Speed: 0.92s/step | ETA: 3.4m
+  [Ep 016/030 | Step 090/300] Loss: 23.702 (Inv: 5.72, Var: 15.72, Cov: 2.26) | Speed: 0.92s/step | ETA: 3.2m
+  [Ep 016/030 | Step 100/300] Loss: 23.479 (Inv: 5.48, Var: 15.74, Cov: 2.26) | Speed: 0.92s/step | ETA: 3.1m
+[CANARY] s100 match=0.804 cross=0.301 img_cos=0.274 resid/shared=1.516 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.74, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 110/300] Loss: 23.241 (Inv: 5.26, Var: 15.59, Cov: 2.39) | Speed: 0.92s/step | ETA: 2.9m
+  [Ep 016/030 | Step 120/300] Loss: 23.196 (Inv: 5.23, Var: 15.67, Cov: 2.29) | Speed: 0.92s/step | ETA: 2.8m
+[CANARY] s125 match=0.791 cross=0.312 img_cos=0.229 resid/shared=1.666 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.74, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 130/300] Loss: 23.006 (Inv: 5.02, Var: 15.62, Cov: 2.37) | Speed: 0.91s/step | ETA: 2.6m
+  [Ep 016/030 | Step 140/300] Loss: 22.940 (Inv: 4.93, Var: 15.83, Cov: 2.18) | Speed: 0.91s/step | ETA: 2.4m
+  [Ep 016/030 | Step 150/300] Loss: 23.450 (Inv: 5.47, Var: 15.70, Cov: 2.28) | Speed: 0.91s/step | ETA: 2.3m
+[CANARY] s150 match=0.789 cross=0.326 img_cos=0.247 resid/shared=1.591 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.75, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 160/300] Loss: 23.261 (Inv: 5.25, Var: 15.71, Cov: 2.30) | Speed: 0.92s/step | ETA: 2.1m
+  [Ep 016/030 | Step 170/300] Loss: 22.848 (Inv: 4.86, Var: 15.54, Cov: 2.45) | Speed: 0.91s/step | ETA: 2.0m
+[CANARY] s175 match=0.785 cross=0.324 img_cos=0.238 resid/shared=1.625 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.75, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 180/300] Loss: 23.526 (Inv: 5.52, Var: 15.74, Cov: 2.27) | Speed: 0.92s/step | ETA: 1.8m
+  [Ep 016/030 | Step 190/300] Loss: 23.411 (Inv: 5.43, Var: 15.65, Cov: 2.33) | Speed: 0.92s/step | ETA: 1.7m
+  [Ep 016/030 | Step 200/300] Loss: 23.503 (Inv: 5.54, Var: 15.63, Cov: 2.33) | Speed: 0.92s/step | ETA: 1.5m
+[CANARY] s200 match=0.801 cross=0.310 img_cos=0.252 resid/shared=1.572 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.75, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 210/300] Loss: 23.171 (Inv: 5.16, Var: 15.56, Cov: 2.45) | Speed: 0.92s/step | ETA: 1.4m
+  [Ep 016/030 | Step 220/300] Loss: 22.991 (Inv: 5.00, Var: 15.67, Cov: 2.32) | Speed: 0.93s/step | ETA: 1.2m
+[CANARY] s225 match=0.798 cross=0.311 img_cos=0.259 resid/shared=1.549 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.75, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 230/300] Loss: 23.261 (Inv: 5.23, Var: 15.66, Cov: 2.37) | Speed: 0.93s/step | ETA: 1.1m
+  [Ep 016/030 | Step 240/300] Loss: 23.144 (Inv: 5.11, Var: 15.62, Cov: 2.41) | Speed: 0.93s/step | ETA: 0.9m
+  [Ep 016/030 | Step 250/300] Loss: 23.086 (Inv: 5.10, Var: 15.47, Cov: 2.51) | Speed: 0.93s/step | ETA: 0.8m
+[CANARY] s250 match=0.793 cross=0.315 img_cos=0.246 resid/shared=1.599 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.75, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 260/300] Loss: 23.085 (Inv: 5.05, Var: 15.64, Cov: 2.39) | Speed: 0.94s/step | ETA: 0.6m
+  [Ep 016/030 | Step 270/300] Loss: 23.294 (Inv: 5.31, Var: 15.58, Cov: 2.41) | Speed: 0.94s/step | ETA: 0.5m
+[CANARY] s275 match=0.806 cross=0.309 img_cos=0.242 resid/shared=1.612 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.76, '2': 5.43, '3': 7.02}
+  [Ep 016/030 | Step 280/300] Loss: 23.169 (Inv: 5.19, Var: 15.78, Cov: 2.20) | Speed: 0.94s/step | ETA: 0.3m
+  [Ep 016/030 | Step 290/300] Loss: 23.455 (Inv: 5.45, Var: 15.67, Cov: 2.34) | Speed: 0.94s/step | ETA: 0.2m
+  [Ep 016/030 | Step 300/300] Loss: 24.365 (Inv: 5.26, Var: 15.62, Cov: 3.49) | Speed: 0.93s/step | ETA: 0.0m
+
+--> Epoch [016/030] COMPLETE Loss: 23.196 (Inv: 5.190, Var: 15.656, Cov: 2.349) Std: 0.375  LR: 1.59e-04  Mom: 0.9976  Time: 280.2s
+
+[CANARY] s0 match=0.777 cross=0.333 img_cos=0.271 resid/shared=1.512 pos_gain=1.009 bridgeW={'0': 1.18, '1': 2.76, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 001/300] Loss: 23.611 (Inv: 5.59, Var: 15.84, Cov: 2.19) | Speed: 0.84s/step | ETA: 4.2m
+  [Ep 017/030 | Step 010/300] Loss: 23.079 (Inv: 5.07, Var: 15.75, Cov: 2.25) | Speed: 0.88s/step | ETA: 4.2m
+  [Ep 017/030 | Step 020/300] Loss: 23.039 (Inv: 5.06, Var: 15.49, Cov: 2.48) | Speed: 0.87s/step | ETA: 4.0m
+[CANARY] s25 match=0.802 cross=0.323 img_cos=0.261 resid/shared=1.555 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.76, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 030/300] Loss: 23.123 (Inv: 5.12, Var: 15.72, Cov: 2.29) | Speed: 0.88s/step | ETA: 4.0m
+  [Ep 017/030 | Step 040/300] Loss: 22.706 (Inv: 4.73, Var: 15.59, Cov: 2.39) | Speed: 0.88s/step | ETA: 3.8m
+  [Ep 017/030 | Step 050/300] Loss: 23.012 (Inv: 5.01, Var: 15.57, Cov: 2.43) | Speed: 0.89s/step | ETA: 3.7m
+[CANARY] s50 match=0.809 cross=0.333 img_cos=0.280 resid/shared=1.496 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.76, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 060/300] Loss: 22.888 (Inv: 4.89, Var: 15.53, Cov: 2.47) | Speed: 0.89s/step | ETA: 3.6m
+  [Ep 017/030 | Step 070/300] Loss: 22.757 (Inv: 4.79, Var: 15.75, Cov: 2.21) | Speed: 0.89s/step | ETA: 3.4m
+[CANARY] s75 match=0.793 cross=0.322 img_cos=0.240 resid/shared=1.644 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.76, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 080/300] Loss: 22.443 (Inv: 4.45, Var: 15.71, Cov: 2.29) | Speed: 0.89s/step | ETA: 3.3m
+  [Ep 017/030 | Step 090/300] Loss: 23.111 (Inv: 5.15, Var: 15.69, Cov: 2.27) | Speed: 0.89s/step | ETA: 3.1m
+  [Ep 017/030 | Step 100/300] Loss: 23.004 (Inv: 5.03, Var: 15.60, Cov: 2.38) | Speed: 0.89s/step | ETA: 3.0m
+[CANARY] s100 match=0.799 cross=0.324 img_cos=0.259 resid/shared=1.553 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.76, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 110/300] Loss: 22.716 (Inv: 4.70, Var: 15.64, Cov: 2.38) | Speed: 0.89s/step | ETA: 2.8m
+  [Ep 017/030 | Step 120/300] Loss: 23.359 (Inv: 5.36, Var: 15.87, Cov: 2.13) | Speed: 0.90s/step | ETA: 2.7m
+[CANARY] s125 match=0.812 cross=0.324 img_cos=0.239 resid/shared=1.645 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.77, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 130/300] Loss: 22.993 (Inv: 4.96, Var: 15.60, Cov: 2.43) | Speed: 0.89s/step | ETA: 2.5m
+  [Ep 017/030 | Step 140/300] Loss: 23.100 (Inv: 5.10, Var: 15.68, Cov: 2.32) | Speed: 0.89s/step | ETA: 2.4m
+  [Ep 017/030 | Step 150/300] Loss: 23.455 (Inv: 5.44, Var: 15.61, Cov: 2.41) | Speed: 0.89s/step | ETA: 2.2m
+[CANARY] s150 match=0.799 cross=0.300 img_cos=0.254 resid/shared=1.587 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.77, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 160/300] Loss: 23.072 (Inv: 5.09, Var: 15.59, Cov: 2.39) | Speed: 0.89s/step | ETA: 2.1m
+  [Ep 017/030 | Step 170/300] Loss: 22.913 (Inv: 4.93, Var: 15.67, Cov: 2.31) | Speed: 0.90s/step | ETA: 1.9m
+[CANARY] s175 match=0.806 cross=0.313 img_cos=0.259 resid/shared=1.562 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.77, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 180/300] Loss: 23.265 (Inv: 5.24, Var: 15.69, Cov: 2.34) | Speed: 0.90s/step | ETA: 1.8m
+  [Ep 017/030 | Step 190/300] Loss: 22.966 (Inv: 4.98, Var: 15.61, Cov: 2.37) | Speed: 0.89s/step | ETA: 1.6m
+  [Ep 017/030 | Step 200/300] Loss: 23.259 (Inv: 5.29, Var: 15.64, Cov: 2.33) | Speed: 0.90s/step | ETA: 1.5m
+[CANARY] s200 match=0.804 cross=0.340 img_cos=0.286 resid/shared=1.469 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.77, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 210/300] Loss: 22.744 (Inv: 4.77, Var: 15.66, Cov: 2.32) | Speed: 0.90s/step | ETA: 1.3m
+  [Ep 017/030 | Step 220/300] Loss: 23.381 (Inv: 5.38, Var: 15.64, Cov: 2.36) | Speed: 0.90s/step | ETA: 1.2m
+[CANARY] s225 match=0.812 cross=0.319 img_cos=0.265 resid/shared=1.542 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.77, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 230/300] Loss: 22.980 (Inv: 5.00, Var: 15.73, Cov: 2.25) | Speed: 0.90s/step | ETA: 1.0m
+  [Ep 017/030 | Step 240/300] Loss: 23.119 (Inv: 5.10, Var: 15.54, Cov: 2.49) | Speed: 0.89s/step | ETA: 0.9m
+  [Ep 017/030 | Step 250/300] Loss: 23.208 (Inv: 5.22, Var: 15.71, Cov: 2.28) | Speed: 0.89s/step | ETA: 0.7m
+[CANARY] s250 match=0.797 cross=0.317 img_cos=0.257 resid/shared=1.567 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.77, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 260/300] Loss: 22.714 (Inv: 4.72, Var: 15.72, Cov: 2.27) | Speed: 0.89s/step | ETA: 0.6m
+  [Ep 017/030 | Step 270/300] Loss: 22.833 (Inv: 4.87, Var: 15.54, Cov: 2.43) | Speed: 0.89s/step | ETA: 0.4m
+[CANARY] s275 match=0.797 cross=0.304 img_cos=0.214 resid/shared=1.733 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.78, '2': 5.43, '3': 7.02}
+  [Ep 017/030 | Step 280/300] Loss: 22.730 (Inv: 4.73, Var: 15.62, Cov: 2.38) | Speed: 0.89s/step | ETA: 0.3m
+  [Ep 017/030 | Step 290/300] Loss: 23.102 (Inv: 5.10, Var: 15.65, Cov: 2.34) | Speed: 0.90s/step | ETA: 0.1m
+  [Ep 017/030 | Step 300/300] Loss: 24.333 (Inv: 5.23, Var: 15.66, Cov: 3.45) | Speed: 0.90s/step | ETA: 0.0m
+
+--> Epoch [017/030] COMPLETE Loss: 23.017 (Inv: 5.019, Var: 15.655, Cov: 2.343) Std: 0.374  LR: 1.45e-04  Mom: 0.9977  Time: 268.7s
+
+[CANARY] s0 match=0.796 cross=0.326 img_cos=0.284 resid/shared=1.475 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.78, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 001/300] Loss: 23.066 (Inv: 5.09, Var: 15.49, Cov: 2.49) | Speed: 0.97s/step | ETA: 4.8m
+  [Ep 018/030 | Step 010/300] Loss: 22.991 (Inv: 4.98, Var: 15.80, Cov: 2.21) | Speed: 0.97s/step | ETA: 4.7m
+  [Ep 018/030 | Step 020/300] Loss: 23.132 (Inv: 5.16, Var: 15.60, Cov: 2.36) | Speed: 0.97s/step | ETA: 4.5m
+[CANARY] s25 match=0.809 cross=0.344 img_cos=0.266 resid/shared=1.524 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.78, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 030/300] Loss: 22.693 (Inv: 4.70, Var: 15.74, Cov: 2.25) | Speed: 0.96s/step | ETA: 4.3m
+  [Ep 018/030 | Step 040/300] Loss: 22.796 (Inv: 4.82, Var: 15.66, Cov: 2.32) | Speed: 0.94s/step | ETA: 4.1m
+  [Ep 018/030 | Step 050/300] Loss: 23.129 (Inv: 5.13, Var: 15.63, Cov: 2.37) | Speed: 0.95s/step | ETA: 4.0m
+[CANARY] s50 match=0.799 cross=0.300 img_cos=0.252 resid/shared=1.587 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.78, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 060/300] Loss: 22.638 (Inv: 4.66, Var: 15.73, Cov: 2.25) | Speed: 0.95s/step | ETA: 3.8m
+  [Ep 018/030 | Step 070/300] Loss: 23.016 (Inv: 5.04, Var: 15.66, Cov: 2.32) | Speed: 0.96s/step | ETA: 3.7m
+[CANARY] s75 match=0.804 cross=0.306 img_cos=0.252 resid/shared=1.582 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.78, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 080/300] Loss: 22.948 (Inv: 4.98, Var: 15.64, Cov: 2.33) | Speed: 0.95s/step | ETA: 3.5m
+  [Ep 018/030 | Step 090/300] Loss: 22.703 (Inv: 4.74, Var: 15.53, Cov: 2.44) | Speed: 0.95s/step | ETA: 3.3m
+  [Ep 018/030 | Step 100/300] Loss: 22.996 (Inv: 4.97, Var: 15.72, Cov: 2.31) | Speed: 0.94s/step | ETA: 3.1m
+[CANARY] s100 match=0.799 cross=0.311 img_cos=0.238 resid/shared=1.636 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.78, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 110/300] Loss: 22.838 (Inv: 4.83, Var: 15.69, Cov: 2.32) | Speed: 0.94s/step | ETA: 3.0m
+  [Ep 018/030 | Step 120/300] Loss: 22.814 (Inv: 4.81, Var: 15.69, Cov: 2.32) | Speed: 0.93s/step | ETA: 2.8m
+[CANARY] s125 match=0.806 cross=0.325 img_cos=0.290 resid/shared=1.464 pos_gain=1.010 bridgeW={'0': 1.18, '1': 2.78, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 130/300] Loss: 22.631 (Inv: 4.65, Var: 15.73, Cov: 2.26) | Speed: 0.93s/step | ETA: 2.6m
+  [Ep 018/030 | Step 140/300] Loss: 22.971 (Inv: 4.97, Var: 15.67, Cov: 2.32) | Speed: 0.93s/step | ETA: 2.5m
+  [Ep 018/030 | Step 150/300] Loss: 22.860 (Inv: 4.88, Var: 15.77, Cov: 2.21) | Speed: 0.93s/step | ETA: 2.3m
+[CANARY] s150 match=0.800 cross=0.300 img_cos=0.270 resid/shared=1.514 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.79, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 160/300] Loss: 23.163 (Inv: 5.18, Var: 15.63, Cov: 2.35) | Speed: 0.92s/step | ETA: 2.2m
+  [Ep 018/030 | Step 170/300] Loss: 22.676 (Inv: 4.72, Var: 15.70, Cov: 2.25) | Speed: 0.92s/step | ETA: 2.0m
+[CANARY] s175 match=0.806 cross=0.318 img_cos=0.242 resid/shared=1.615 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.79, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 180/300] Loss: 22.892 (Inv: 4.91, Var: 15.75, Cov: 2.23) | Speed: 0.92s/step | ETA: 1.8m
+  [Ep 018/030 | Step 190/300] Loss: 23.000 (Inv: 5.03, Var: 15.67, Cov: 2.30) | Speed: 0.92s/step | ETA: 1.7m
+  [Ep 018/030 | Step 200/300] Loss: 22.965 (Inv: 4.96, Var: 15.59, Cov: 2.41) | Speed: 0.92s/step | ETA: 1.5m
+[CANARY] s200 match=0.804 cross=0.338 img_cos=0.296 resid/shared=1.438 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.79, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 210/300] Loss: 22.677 (Inv: 4.70, Var: 15.64, Cov: 2.33) | Speed: 0.92s/step | ETA: 1.4m
+  [Ep 018/030 | Step 220/300] Loss: 22.751 (Inv: 4.78, Var: 15.64, Cov: 2.33) | Speed: 0.91s/step | ETA: 1.2m
+[CANARY] s225 match=0.804 cross=0.333 img_cos=0.275 resid/shared=1.490 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.79, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 230/300] Loss: 22.749 (Inv: 4.78, Var: 15.56, Cov: 2.41) | Speed: 0.91s/step | ETA: 1.1m
+  [Ep 018/030 | Step 240/300] Loss: 22.965 (Inv: 4.99, Var: 15.59, Cov: 2.39) | Speed: 0.91s/step | ETA: 0.9m
+  [Ep 018/030 | Step 250/300] Loss: 22.588 (Inv: 4.63, Var: 15.48, Cov: 2.47) | Speed: 0.91s/step | ETA: 0.8m
+[CANARY] s250 match=0.806 cross=0.311 img_cos=0.239 resid/shared=1.640 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.79, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 260/300] Loss: 22.790 (Inv: 4.80, Var: 15.71, Cov: 2.29) | Speed: 0.91s/step | ETA: 0.6m
+  [Ep 018/030 | Step 270/300] Loss: 22.940 (Inv: 4.95, Var: 15.65, Cov: 2.35) | Speed: 0.91s/step | ETA: 0.5m
+[CANARY] s275 match=0.801 cross=0.311 img_cos=0.246 resid/shared=1.603 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.79, '2': 5.43, '3': 7.02}
+  [Ep 018/030 | Step 280/300] Loss: 23.156 (Inv: 5.18, Var: 15.50, Cov: 2.47) | Speed: 0.91s/step | ETA: 0.3m
+  [Ep 018/030 | Step 290/300] Loss: 22.908 (Inv: 4.89, Var: 15.55, Cov: 2.47) | Speed: 0.91s/step | ETA: 0.2m
+  [Ep 018/030 | Step 300/300] Loss: 23.900 (Inv: 4.87, Var: 15.78, Cov: 3.25) | Speed: 0.91s/step | ETA: 0.0m
+
+--> Epoch [018/030] COMPLETE Loss: 22.854 (Inv: 4.865, Var: 15.643, Cov: 2.346) Std: 0.369  LR: 1.31e-04  Mom: 0.9979  Time: 272.3s
+
+[CANARY] s0 match=0.806 cross=0.313 img_cos=0.248 resid/shared=1.589 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.79, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 001/300] Loss: 22.794 (Inv: 4.84, Var: 15.70, Cov: 2.26) | Speed: 1.01s/step | ETA: 5.0m
+  [Ep 019/030 | Step 010/300] Loss: 22.684 (Inv: 4.67, Var: 15.83, Cov: 2.19) | Speed: 0.91s/step | ETA: 4.4m
+  [Ep 019/030 | Step 020/300] Loss: 22.994 (Inv: 5.00, Var: 15.61, Cov: 2.38) | Speed: 0.89s/step | ETA: 4.2m
+[CANARY] s25 match=0.805 cross=0.325 img_cos=0.251 resid/shared=1.583 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 030/300] Loss: 22.487 (Inv: 4.53, Var: 15.65, Cov: 2.31) | Speed: 0.90s/step | ETA: 4.0m
+  [Ep 019/030 | Step 040/300] Loss: 23.238 (Inv: 5.26, Var: 15.64, Cov: 2.34) | Speed: 0.90s/step | ETA: 3.9m
+  [Ep 019/030 | Step 050/300] Loss: 22.763 (Inv: 4.78, Var: 15.59, Cov: 2.39) | Speed: 0.90s/step | ETA: 3.8m
+[CANARY] s50 match=0.822 cross=0.303 img_cos=0.248 resid/shared=1.623 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 060/300] Loss: 22.530 (Inv: 4.56, Var: 15.68, Cov: 2.29) | Speed: 0.91s/step | ETA: 3.6m
+  [Ep 019/030 | Step 070/300] Loss: 22.706 (Inv: 4.74, Var: 15.65, Cov: 2.32) | Speed: 0.92s/step | ETA: 3.5m
+[CANARY] s75 match=0.822 cross=0.326 img_cos=0.280 resid/shared=1.492 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 080/300] Loss: 22.436 (Inv: 4.46, Var: 15.64, Cov: 2.33) | Speed: 0.93s/step | ETA: 3.4m
+  [Ep 019/030 | Step 090/300] Loss: 22.851 (Inv: 4.88, Var: 15.72, Cov: 2.26) | Speed: 0.92s/step | ETA: 3.2m
+  [Ep 019/030 | Step 100/300] Loss: 23.018 (Inv: 5.04, Var: 15.73, Cov: 2.25) | Speed: 0.92s/step | ETA: 3.1m
+[CANARY] s100 match=0.825 cross=0.321 img_cos=0.240 resid/shared=1.630 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 110/300] Loss: 22.500 (Inv: 4.52, Var: 15.73, Cov: 2.25) | Speed: 0.92s/step | ETA: 2.9m
+  [Ep 019/030 | Step 120/300] Loss: 22.735 (Inv: 4.77, Var: 15.75, Cov: 2.22) | Speed: 0.92s/step | ETA: 2.8m
+[CANARY] s125 match=0.792 cross=0.317 img_cos=0.268 resid/shared=1.517 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 130/300] Loss: 22.489 (Inv: 4.51, Var: 15.65, Cov: 2.33) | Speed: 0.92s/step | ETA: 2.6m
+  [Ep 019/030 | Step 140/300] Loss: 22.577 (Inv: 4.61, Var: 15.73, Cov: 2.24) | Speed: 0.92s/step | ETA: 2.4m
+  [Ep 019/030 | Step 150/300] Loss: 22.830 (Inv: 4.87, Var: 15.72, Cov: 2.24) | Speed: 0.91s/step | ETA: 2.3m
+[CANARY] s150 match=0.806 cross=0.325 img_cos=0.264 resid/shared=1.536 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 160/300] Loss: 22.638 (Inv: 4.65, Var: 15.68, Cov: 2.31) | Speed: 0.91s/step | ETA: 2.1m
+  [Ep 019/030 | Step 170/300] Loss: 22.537 (Inv: 4.56, Var: 15.69, Cov: 2.29) | Speed: 0.91s/step | ETA: 2.0m
+[CANARY] s175 match=0.823 cross=0.325 img_cos=0.284 resid/shared=1.466 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 180/300] Loss: 22.705 (Inv: 4.74, Var: 15.77, Cov: 2.20) | Speed: 0.91s/step | ETA: 1.8m
+  [Ep 019/030 | Step 190/300] Loss: 22.728 (Inv: 4.74, Var: 15.78, Cov: 2.21) | Speed: 0.91s/step | ETA: 1.7m
+  [Ep 019/030 | Step 200/300] Loss: 22.792 (Inv: 4.80, Var: 15.61, Cov: 2.38) | Speed: 0.91s/step | ETA: 1.5m
+[CANARY] s200 match=0.818 cross=0.333 img_cos=0.265 resid/shared=1.527 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 210/300] Loss: 22.765 (Inv: 4.79, Var: 15.53, Cov: 2.45) | Speed: 0.91s/step | ETA: 1.4m
+  [Ep 019/030 | Step 220/300] Loss: 22.809 (Inv: 4.85, Var: 15.52, Cov: 2.44) | Speed: 0.90s/step | ETA: 1.2m
+[CANARY] s225 match=0.821 cross=0.309 img_cos=0.258 resid/shared=1.565 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 230/300] Loss: 22.858 (Inv: 4.88, Var: 15.63, Cov: 2.35) | Speed: 0.91s/step | ETA: 1.1m
+  [Ep 019/030 | Step 240/300] Loss: 22.783 (Inv: 4.82, Var: 15.76, Cov: 2.21) | Speed: 0.90s/step | ETA: 0.9m
+  [Ep 019/030 | Step 250/300] Loss: 22.321 (Inv: 4.35, Var: 15.55, Cov: 2.42) | Speed: 0.90s/step | ETA: 0.8m
+[CANARY] s250 match=0.816 cross=0.325 img_cos=0.253 resid/shared=1.572 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.8, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 260/300] Loss: 22.371 (Inv: 4.40, Var: 15.66, Cov: 2.32) | Speed: 0.90s/step | ETA: 0.6m
+  [Ep 019/030 | Step 270/300] Loss: 22.724 (Inv: 4.77, Var: 15.72, Cov: 2.24) | Speed: 0.90s/step | ETA: 0.4m
+[CANARY] s275 match=0.818 cross=0.328 img_cos=0.253 resid/shared=1.598 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 019/030 | Step 280/300] Loss: 22.835 (Inv: 4.88, Var: 15.65, Cov: 2.30) | Speed: 0.90s/step | ETA: 0.3m
+  [Ep 019/030 | Step 290/300] Loss: 22.350 (Inv: 4.34, Var: 15.76, Cov: 2.25) | Speed: 0.90s/step | ETA: 0.1m
+  [Ep 019/030 | Step 300/300] Loss: 24.066 (Inv: 5.04, Var: 15.76, Cov: 3.27) | Speed: 0.90s/step | ETA: 0.0m
+
+--> Epoch [019/030] COMPLETE Loss: 22.707 (Inv: 4.725, Var: 15.634, Cov: 2.347) Std: 0.369  LR: 1.16e-04  Mom: 0.9981  Time: 269.0s
+
+[CANARY] s0 match=0.813 cross=0.335 img_cos=0.292 resid/shared=1.440 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 001/300] Loss: 22.624 (Inv: 4.67, Var: 15.62, Cov: 2.34) | Speed: 0.88s/step | ETA: 4.4m
+  [Ep 020/030 | Step 010/300] Loss: 22.595 (Inv: 4.62, Var: 15.76, Cov: 2.21) | Speed: 0.87s/step | ETA: 4.2m
+  [Ep 020/030 | Step 020/300] Loss: 22.602 (Inv: 4.59, Var: 15.46, Cov: 2.56) | Speed: 0.87s/step | ETA: 4.0m
+[CANARY] s25 match=0.805 cross=0.320 img_cos=0.249 resid/shared=1.587 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 030/300] Loss: 22.726 (Inv: 4.77, Var: 15.54, Cov: 2.41) | Speed: 0.88s/step | ETA: 3.9m
+  [Ep 020/030 | Step 040/300] Loss: 23.246 (Inv: 5.28, Var: 15.62, Cov: 2.35) | Speed: 0.88s/step | ETA: 3.8m
+  [Ep 020/030 | Step 050/300] Loss: 22.472 (Inv: 4.49, Var: 15.62, Cov: 2.36) | Speed: 0.88s/step | ETA: 3.7m
+[CANARY] s50 match=0.819 cross=0.311 img_cos=0.276 resid/shared=1.510 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 060/300] Loss: 22.766 (Inv: 4.80, Var: 15.60, Cov: 2.36) | Speed: 0.88s/step | ETA: 3.5m
+  [Ep 020/030 | Step 070/300] Loss: 22.456 (Inv: 4.49, Var: 15.70, Cov: 2.26) | Speed: 0.89s/step | ETA: 3.4m
+[CANARY] s75 match=0.819 cross=0.307 img_cos=0.263 resid/shared=1.554 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 080/300] Loss: 23.123 (Inv: 5.15, Var: 15.65, Cov: 2.31) | Speed: 0.88s/step | ETA: 3.2m
+  [Ep 020/030 | Step 090/300] Loss: 22.370 (Inv: 4.39, Var: 15.59, Cov: 2.39) | Speed: 0.88s/step | ETA: 3.1m
+  [Ep 020/030 | Step 100/300] Loss: 22.400 (Inv: 4.40, Var: 15.77, Cov: 2.22) | Speed: 0.88s/step | ETA: 2.9m
+[CANARY] s100 match=0.817 cross=0.343 img_cos=0.248 resid/shared=1.614 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 110/300] Loss: 22.393 (Inv: 4.43, Var: 15.65, Cov: 2.31) | Speed: 0.88s/step | ETA: 2.8m
+  [Ep 020/030 | Step 120/300] Loss: 22.487 (Inv: 4.53, Var: 15.66, Cov: 2.30) | Speed: 0.88s/step | ETA: 2.6m
+[CANARY] s125 match=0.815 cross=0.313 img_cos=0.287 resid/shared=1.476 pos_gain=1.011 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 130/300] Loss: 22.659 (Inv: 4.68, Var: 15.65, Cov: 2.33) | Speed: 0.88s/step | ETA: 2.5m
+  [Ep 020/030 | Step 140/300] Loss: 22.527 (Inv: 4.57, Var: 15.55, Cov: 2.41) | Speed: 0.88s/step | ETA: 2.3m
+  [Ep 020/030 | Step 150/300] Loss: 22.381 (Inv: 4.41, Var: 15.57, Cov: 2.40) | Speed: 0.88s/step | ETA: 2.2m
+[CANARY] s150 match=0.821 cross=0.327 img_cos=0.282 resid/shared=1.488 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 160/300] Loss: 22.396 (Inv: 4.38, Var: 15.55, Cov: 2.47) | Speed: 0.88s/step | ETA: 2.1m
+  [Ep 020/030 | Step 170/300] Loss: 22.560 (Inv: 4.61, Var: 15.64, Cov: 2.31) | Speed: 0.88s/step | ETA: 1.9m
+[CANARY] s175 match=0.796 cross=0.303 img_cos=0.240 resid/shared=1.643 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.81, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 180/300] Loss: 22.558 (Inv: 4.58, Var: 15.47, Cov: 2.51) | Speed: 0.89s/step | ETA: 1.8m
+  [Ep 020/030 | Step 190/300] Loss: 22.396 (Inv: 4.43, Var: 15.73, Cov: 2.23) | Speed: 0.89s/step | ETA: 1.6m
+  [Ep 020/030 | Step 200/300] Loss: 22.405 (Inv: 4.45, Var: 15.79, Cov: 2.17) | Speed: 0.89s/step | ETA: 1.5m
+[CANARY] s200 match=0.809 cross=0.337 img_cos=0.270 resid/shared=1.527 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 210/300] Loss: 22.608 (Inv: 4.66, Var: 15.65, Cov: 2.30) | Speed: 0.89s/step | ETA: 1.3m
+  [Ep 020/030 | Step 220/300] Loss: 22.716 (Inv: 4.73, Var: 15.67, Cov: 2.32) | Speed: 0.89s/step | ETA: 1.2m
+[CANARY] s225 match=0.812 cross=0.340 img_cos=0.284 resid/shared=1.477 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 230/300] Loss: 22.168 (Inv: 4.19, Var: 15.70, Cov: 2.28) | Speed: 0.90s/step | ETA: 1.0m
+  [Ep 020/030 | Step 240/300] Loss: 22.699 (Inv: 4.72, Var: 15.61, Cov: 2.37) | Speed: 0.90s/step | ETA: 0.9m
+  [Ep 020/030 | Step 250/300] Loss: 22.855 (Inv: 4.89, Var: 15.61, Cov: 2.36) | Speed: 0.90s/step | ETA: 0.8m
+[CANARY] s250 match=0.822 cross=0.309 img_cos=0.282 resid/shared=1.511 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 260/300] Loss: 22.622 (Inv: 4.66, Var: 15.55, Cov: 2.41) | Speed: 0.90s/step | ETA: 0.6m
+  [Ep 020/030 | Step 270/300] Loss: 22.654 (Inv: 4.65, Var: 15.60, Cov: 2.40) | Speed: 0.91s/step | ETA: 0.5m
+[CANARY] s275 match=0.814 cross=0.309 img_cos=0.277 resid/shared=1.503 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 020/030 | Step 280/300] Loss: 22.994 (Inv: 5.01, Var: 15.67, Cov: 2.31) | Speed: 0.91s/step | ETA: 0.3m
+  [Ep 020/030 | Step 290/300] Loss: 22.615 (Inv: 4.65, Var: 15.76, Cov: 2.21) | Speed: 0.91s/step | ETA: 0.2m
+  [Ep 020/030 | Step 300/300] Loss: 24.024 (Inv: 4.94, Var: 15.63, Cov: 3.45) | Speed: 0.91s/step | ETA: 0.0m
+
+--> Epoch [020/030] COMPLETE Loss: 22.596 (Inv: 4.622, Var: 15.628, Cov: 2.346) Std: 0.375  LR: 1.00e-04  Mom: 0.9982  Time: 271.6s
+
+  -> Checkpoint saved: ./checkpoints/cub\v7_uniform\jepa_cub_epoch20.pt
+[CANARY] s0 match=0.826 cross=0.330 img_cos=0.281 resid/shared=1.487 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 001/300] Loss: 22.334 (Inv: 4.35, Var: 15.66, Cov: 2.32) | Speed: 1.15s/step | ETA: 5.7m
+  [Ep 021/030 | Step 010/300] Loss: 22.300 (Inv: 4.35, Var: 15.72, Cov: 2.24) | Speed: 0.99s/step | ETA: 4.8m
+  [Ep 021/030 | Step 020/300] Loss: 22.552 (Inv: 4.57, Var: 15.63, Cov: 2.35) | Speed: 0.97s/step | ETA: 4.5m
+[CANARY] s25 match=0.829 cross=0.332 img_cos=0.276 resid/shared=1.518 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 030/300] Loss: 22.497 (Inv: 4.56, Var: 15.57, Cov: 2.36) | Speed: 0.96s/step | ETA: 4.3m
+  [Ep 021/030 | Step 040/300] Loss: 22.522 (Inv: 4.55, Var: 15.61, Cov: 2.36) | Speed: 0.95s/step | ETA: 4.1m
+  [Ep 021/030 | Step 050/300] Loss: 22.377 (Inv: 4.41, Var: 15.44, Cov: 2.52) | Speed: 0.94s/step | ETA: 3.9m
+[CANARY] s50 match=0.825 cross=0.343 img_cos=0.275 resid/shared=1.497 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 060/300] Loss: 23.252 (Inv: 5.26, Var: 15.61, Cov: 2.37) | Speed: 0.93s/step | ETA: 3.7m
+  [Ep 021/030 | Step 070/300] Loss: 22.561 (Inv: 4.62, Var: 15.60, Cov: 2.34) | Speed: 0.92s/step | ETA: 3.5m
+[CANARY] s75 match=0.827 cross=0.314 img_cos=0.269 resid/shared=1.526 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 080/300] Loss: 22.335 (Inv: 4.39, Var: 15.68, Cov: 2.27) | Speed: 0.92s/step | ETA: 3.4m
+  [Ep 021/030 | Step 090/300] Loss: 22.612 (Inv: 4.68, Var: 15.58, Cov: 2.36) | Speed: 0.92s/step | ETA: 3.2m
+  [Ep 021/030 | Step 100/300] Loss: 22.374 (Inv: 4.40, Var: 15.68, Cov: 2.29) | Speed: 0.92s/step | ETA: 3.1m
+[CANARY] s100 match=0.823 cross=0.324 img_cos=0.266 resid/shared=1.533 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 110/300] Loss: 22.636 (Inv: 4.68, Var: 15.79, Cov: 2.17) | Speed: 0.92s/step | ETA: 2.9m
+  [Ep 021/030 | Step 120/300] Loss: 22.527 (Inv: 4.59, Var: 15.66, Cov: 2.27) | Speed: 0.92s/step | ETA: 2.8m
+[CANARY] s125 match=0.816 cross=0.323 img_cos=0.264 resid/shared=1.562 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 130/300] Loss: 22.452 (Inv: 4.50, Var: 15.53, Cov: 2.42) | Speed: 0.92s/step | ETA: 2.6m
+  [Ep 021/030 | Step 140/300] Loss: 22.329 (Inv: 4.37, Var: 15.66, Cov: 2.29) | Speed: 0.92s/step | ETA: 2.4m
+  [Ep 021/030 | Step 150/300] Loss: 22.094 (Inv: 4.13, Var: 15.72, Cov: 2.25) | Speed: 0.91s/step | ETA: 2.3m
+[CANARY] s150 match=0.829 cross=0.322 img_cos=0.297 resid/shared=1.440 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 160/300] Loss: 22.342 (Inv: 4.37, Var: 15.60, Cov: 2.37) | Speed: 0.91s/step | ETA: 2.1m
+  [Ep 021/030 | Step 170/300] Loss: 22.200 (Inv: 4.26, Var: 15.60, Cov: 2.34) | Speed: 0.91s/step | ETA: 2.0m
+[CANARY] s175 match=0.816 cross=0.337 img_cos=0.311 resid/shared=1.394 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.82, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 180/300] Loss: 22.278 (Inv: 4.30, Var: 15.67, Cov: 2.31) | Speed: 0.91s/step | ETA: 1.8m
+  [Ep 021/030 | Step 190/300] Loss: 22.031 (Inv: 4.06, Var: 15.57, Cov: 2.39) | Speed: 0.90s/step | ETA: 1.7m
+  [Ep 021/030 | Step 200/300] Loss: 22.313 (Inv: 4.35, Var: 15.63, Cov: 2.33) | Speed: 0.90s/step | ETA: 1.5m
+[CANARY] s200 match=0.820 cross=0.335 img_cos=0.297 resid/shared=1.448 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 210/300] Loss: 22.132 (Inv: 4.19, Var: 15.59, Cov: 2.35) | Speed: 0.90s/step | ETA: 1.4m
+  [Ep 021/030 | Step 220/300] Loss: 22.007 (Inv: 4.04, Var: 15.81, Cov: 2.16) | Speed: 0.90s/step | ETA: 1.2m
+[CANARY] s225 match=0.811 cross=0.316 img_cos=0.262 resid/shared=1.560 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 230/300] Loss: 22.153 (Inv: 4.21, Var: 15.68, Cov: 2.26) | Speed: 0.90s/step | ETA: 1.0m
+  [Ep 021/030 | Step 240/300] Loss: 22.634 (Inv: 4.69, Var: 15.65, Cov: 2.30) | Speed: 0.90s/step | ETA: 0.9m
+  [Ep 021/030 | Step 250/300] Loss: 22.522 (Inv: 4.58, Var: 15.47, Cov: 2.47) | Speed: 0.90s/step | ETA: 0.7m
+[CANARY] s250 match=0.824 cross=0.355 img_cos=0.277 resid/shared=1.491 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 260/300] Loss: 22.350 (Inv: 4.41, Var: 15.67, Cov: 2.27) | Speed: 0.90s/step | ETA: 0.6m
+  [Ep 021/030 | Step 270/300] Loss: 22.215 (Inv: 4.27, Var: 15.57, Cov: 2.37) | Speed: 0.90s/step | ETA: 0.4m
+[CANARY] s275 match=0.838 cross=0.337 img_cos=0.266 resid/shared=1.535 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 021/030 | Step 280/300] Loss: 22.334 (Inv: 4.37, Var: 15.69, Cov: 2.28) | Speed: 0.89s/step | ETA: 0.3m
+  [Ep 021/030 | Step 290/300] Loss: 22.776 (Inv: 4.83, Var: 15.56, Cov: 2.39) | Speed: 0.89s/step | ETA: 0.1m
+  [Ep 021/030 | Step 300/300] Loss: 23.623 (Inv: 4.53, Var: 15.55, Cov: 3.55) | Speed: 0.89s/step | ETA: 0.0m
+
+--> Epoch [021/030] COMPLETE Loss: 22.480 (Inv: 4.513, Var: 15.617, Cov: 2.350) Std: 0.378  LR: 8.44e-05  Mom: 0.9983  Time: 268.0s
+
+[CANARY] s0 match=0.824 cross=0.335 img_cos=0.303 resid/shared=1.419 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 001/300] Loss: 22.382 (Inv: 4.41, Var: 15.59, Cov: 2.38) | Speed: 0.88s/step | ETA: 4.4m
+  [Ep 022/030 | Step 010/300] Loss: 22.626 (Inv: 4.65, Var: 15.69, Cov: 2.29) | Speed: 0.91s/step | ETA: 4.4m
+  [Ep 022/030 | Step 020/300] Loss: 21.892 (Inv: 3.94, Var: 15.44, Cov: 2.51) | Speed: 0.93s/step | ETA: 4.3m
+[CANARY] s25 match=0.823 cross=0.342 img_cos=0.297 resid/shared=1.453 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 030/300] Loss: 22.588 (Inv: 4.60, Var: 15.63, Cov: 2.36) | Speed: 0.92s/step | ETA: 4.1m
+  [Ep 022/030 | Step 040/300] Loss: 22.474 (Inv: 4.50, Var: 15.77, Cov: 2.21) | Speed: 0.92s/step | ETA: 4.0m
+  [Ep 022/030 | Step 050/300] Loss: 22.281 (Inv: 4.32, Var: 15.46, Cov: 2.50) | Speed: 0.91s/step | ETA: 3.8m
+[CANARY] s50 match=0.831 cross=0.315 img_cos=0.278 resid/shared=1.510 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 060/300] Loss: 22.097 (Inv: 4.13, Var: 15.54, Cov: 2.43) | Speed: 0.91s/step | ETA: 3.6m
+  [Ep 022/030 | Step 070/300] Loss: 22.324 (Inv: 4.38, Var: 15.66, Cov: 2.29) | Speed: 0.91s/step | ETA: 3.5m
+[CANARY] s75 match=0.826 cross=0.324 img_cos=0.271 resid/shared=1.528 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 080/300] Loss: 22.145 (Inv: 4.18, Var: 15.58, Cov: 2.39) | Speed: 0.92s/step | ETA: 3.4m
+  [Ep 022/030 | Step 090/300] Loss: 22.367 (Inv: 4.40, Var: 15.58, Cov: 2.38) | Speed: 0.93s/step | ETA: 3.2m
+  [Ep 022/030 | Step 100/300] Loss: 22.170 (Inv: 4.18, Var: 15.65, Cov: 2.33) | Speed: 0.93s/step | ETA: 3.1m
+[CANARY] s100 match=0.835 cross=0.339 img_cos=0.294 resid/shared=1.446 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 110/300] Loss: 22.624 (Inv: 4.67, Var: 15.64, Cov: 2.31) | Speed: 0.93s/step | ETA: 3.0m
+  [Ep 022/030 | Step 120/300] Loss: 22.416 (Inv: 4.46, Var: 15.47, Cov: 2.48) | Speed: 0.93s/step | ETA: 2.8m
+[CANARY] s125 match=0.837 cross=0.315 img_cos=0.278 resid/shared=1.491 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 130/300] Loss: 22.323 (Inv: 4.35, Var: 15.61, Cov: 2.36) | Speed: 0.93s/step | ETA: 2.6m
+  [Ep 022/030 | Step 140/300] Loss: 22.325 (Inv: 4.39, Var: 15.60, Cov: 2.34) | Speed: 0.93s/step | ETA: 2.5m
+  [Ep 022/030 | Step 150/300] Loss: 22.260 (Inv: 4.31, Var: 15.56, Cov: 2.39) | Speed: 0.93s/step | ETA: 2.3m
+[CANARY] s150 match=0.824 cross=0.324 img_cos=0.299 resid/shared=1.407 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 160/300] Loss: 22.659 (Inv: 4.69, Var: 15.59, Cov: 2.38) | Speed: 0.93s/step | ETA: 2.2m
+  [Ep 022/030 | Step 170/300] Loss: 22.677 (Inv: 4.68, Var: 15.57, Cov: 2.42) | Speed: 0.93s/step | ETA: 2.0m
+[CANARY] s175 match=0.827 cross=0.329 img_cos=0.292 resid/shared=1.452 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 180/300] Loss: 22.416 (Inv: 4.46, Var: 15.58, Cov: 2.37) | Speed: 0.93s/step | ETA: 1.9m
+  [Ep 022/030 | Step 190/300] Loss: 22.447 (Inv: 4.48, Var: 15.54, Cov: 2.43) | Speed: 0.93s/step | ETA: 1.7m
+  [Ep 022/030 | Step 200/300] Loss: 22.343 (Inv: 4.39, Var: 15.59, Cov: 2.36) | Speed: 0.93s/step | ETA: 1.5m
+[CANARY] s200 match=0.828 cross=0.342 img_cos=0.302 resid/shared=1.412 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 210/300] Loss: 21.966 (Inv: 3.98, Var: 15.69, Cov: 2.30) | Speed: 0.93s/step | ETA: 1.4m
+  [Ep 022/030 | Step 220/300] Loss: 22.734 (Inv: 4.78, Var: 15.68, Cov: 2.28) | Speed: 0.93s/step | ETA: 1.2m
+[CANARY] s225 match=0.834 cross=0.311 img_cos=0.295 resid/shared=1.457 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 230/300] Loss: 22.365 (Inv: 4.40, Var: 15.70, Cov: 2.26) | Speed: 0.93s/step | ETA: 1.1m
+  [Ep 022/030 | Step 240/300] Loss: 22.054 (Inv: 4.11, Var: 15.63, Cov: 2.32) | Speed: 0.93s/step | ETA: 0.9m
+  [Ep 022/030 | Step 250/300] Loss: 22.918 (Inv: 4.96, Var: 15.52, Cov: 2.43) | Speed: 0.93s/step | ETA: 0.8m
+[CANARY] s250 match=0.837 cross=0.335 img_cos=0.283 resid/shared=1.489 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 260/300] Loss: 22.286 (Inv: 4.31, Var: 15.77, Cov: 2.21) | Speed: 0.92s/step | ETA: 0.6m
+  [Ep 022/030 | Step 270/300] Loss: 22.031 (Inv: 4.09, Var: 15.59, Cov: 2.35) | Speed: 0.92s/step | ETA: 0.5m
+[CANARY] s275 match=0.835 cross=0.305 img_cos=0.270 resid/shared=1.519 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 022/030 | Step 280/300] Loss: 22.128 (Inv: 4.17, Var: 15.68, Cov: 2.28) | Speed: 0.92s/step | ETA: 0.3m
+  [Ep 022/030 | Step 290/300] Loss: 22.718 (Inv: 4.73, Var: 15.71, Cov: 2.27) | Speed: 0.92s/step | ETA: 0.2m
+  [Ep 022/030 | Step 300/300] Loss: 23.176 (Inv: 4.06, Var: 15.53, Cov: 3.58) | Speed: 0.92s/step | ETA: 0.0m
+
+--> Epoch [022/030] COMPLETE Loss: 22.335 (Inv: 4.371, Var: 15.616, Cov: 2.347) Std: 0.378  LR: 6.91e-05  Mom: 0.9985  Time: 276.2s
+
+[CANARY] s0 match=0.825 cross=0.329 img_cos=0.307 resid/shared=1.435 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.83, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 001/300] Loss: 22.321 (Inv: 4.37, Var: 15.74, Cov: 2.21) | Speed: 0.86s/step | ETA: 4.3m
+  [Ep 023/030 | Step 010/300] Loss: 21.969 (Inv: 4.04, Var: 15.66, Cov: 2.27) | Speed: 0.92s/step | ETA: 4.4m
+  [Ep 023/030 | Step 020/300] Loss: 22.292 (Inv: 4.34, Var: 15.60, Cov: 2.36) | Speed: 0.90s/step | ETA: 4.2m
+[CANARY] s25 match=0.831 cross=0.321 img_cos=0.309 resid/shared=1.404 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 030/300] Loss: 22.586 (Inv: 4.66, Var: 15.68, Cov: 2.25) | Speed: 0.88s/step | ETA: 4.0m
+  [Ep 023/030 | Step 040/300] Loss: 22.326 (Inv: 4.39, Var: 15.62, Cov: 2.31) | Speed: 0.88s/step | ETA: 3.8m
+  [Ep 023/030 | Step 050/300] Loss: 22.167 (Inv: 4.21, Var: 15.58, Cov: 2.37) | Speed: 0.88s/step | ETA: 3.7m
+[CANARY] s50 match=0.837 cross=0.316 img_cos=0.254 resid/shared=1.580 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 060/300] Loss: 22.861 (Inv: 4.90, Var: 15.60, Cov: 2.35) | Speed: 0.87s/step | ETA: 3.5m
+  [Ep 023/030 | Step 070/300] Loss: 22.091 (Inv: 4.14, Var: 15.51, Cov: 2.44) | Speed: 0.87s/step | ETA: 3.3m
+[CANARY] s75 match=0.833 cross=0.335 img_cos=0.296 resid/shared=1.432 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 080/300] Loss: 21.938 (Inv: 3.98, Var: 15.53, Cov: 2.42) | Speed: 0.87s/step | ETA: 3.2m
+  [Ep 023/030 | Step 090/300] Loss: 22.830 (Inv: 4.89, Var: 15.53, Cov: 2.40) | Speed: 0.88s/step | ETA: 3.1m
+  [Ep 023/030 | Step 100/300] Loss: 22.389 (Inv: 4.45, Var: 15.56, Cov: 2.38) | Speed: 0.88s/step | ETA: 2.9m
+[CANARY] s100 match=0.825 cross=0.335 img_cos=0.280 resid/shared=1.505 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 110/300] Loss: 22.090 (Inv: 4.12, Var: 15.75, Cov: 2.23) | Speed: 0.89s/step | ETA: 2.8m
+  [Ep 023/030 | Step 120/300] Loss: 22.373 (Inv: 4.41, Var: 15.59, Cov: 2.37) | Speed: 0.89s/step | ETA: 2.7m
+[CANARY] s125 match=0.825 cross=0.352 img_cos=0.319 resid/shared=1.371 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 130/300] Loss: 22.208 (Inv: 4.26, Var: 15.49, Cov: 2.45) | Speed: 0.89s/step | ETA: 2.5m
+  [Ep 023/030 | Step 140/300] Loss: 22.191 (Inv: 4.24, Var: 15.58, Cov: 2.37) | Speed: 0.89s/step | ETA: 2.4m
+  [Ep 023/030 | Step 150/300] Loss: 22.226 (Inv: 4.28, Var: 15.62, Cov: 2.32) | Speed: 0.90s/step | ETA: 2.2m
+[CANARY] s150 match=0.822 cross=0.352 img_cos=0.285 resid/shared=1.482 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 160/300] Loss: 22.096 (Inv: 4.15, Var: 15.55, Cov: 2.39) | Speed: 0.90s/step | ETA: 2.1m
+  [Ep 023/030 | Step 170/300] Loss: 21.950 (Inv: 4.00, Var: 15.74, Cov: 2.21) | Speed: 0.90s/step | ETA: 1.9m
+[CANARY] s175 match=0.823 cross=0.332 img_cos=0.304 resid/shared=1.436 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 180/300] Loss: 22.403 (Inv: 4.43, Var: 15.58, Cov: 2.39) | Speed: 0.90s/step | ETA: 1.8m
+  [Ep 023/030 | Step 190/300] Loss: 22.325 (Inv: 4.36, Var: 15.49, Cov: 2.47) | Speed: 0.90s/step | ETA: 1.6m
+  [Ep 023/030 | Step 200/300] Loss: 22.558 (Inv: 4.61, Var: 15.66, Cov: 2.29) | Speed: 0.90s/step | ETA: 1.5m
+[CANARY] s200 match=0.831 cross=0.342 img_cos=0.313 resid/shared=1.375 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 210/300] Loss: 21.955 (Inv: 4.01, Var: 15.56, Cov: 2.39) | Speed: 0.91s/step | ETA: 1.4m
+  [Ep 023/030 | Step 220/300] Loss: 22.315 (Inv: 4.36, Var: 15.66, Cov: 2.30) | Speed: 0.91s/step | ETA: 1.2m
+[CANARY] s225 match=0.831 cross=0.336 img_cos=0.308 resid/shared=1.421 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 230/300] Loss: 22.141 (Inv: 4.18, Var: 15.70, Cov: 2.26) | Speed: 0.91s/step | ETA: 1.1m
+  [Ep 023/030 | Step 240/300] Loss: 22.363 (Inv: 4.40, Var: 15.51, Cov: 2.45) | Speed: 0.91s/step | ETA: 0.9m
+  [Ep 023/030 | Step 250/300] Loss: 22.394 (Inv: 4.45, Var: 15.60, Cov: 2.34) | Speed: 0.91s/step | ETA: 0.8m
+[CANARY] s250 match=0.833 cross=0.361 img_cos=0.280 resid/shared=1.497 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 260/300] Loss: 21.838 (Inv: 3.89, Var: 15.60, Cov: 2.34) | Speed: 0.91s/step | ETA: 0.6m
+  [Ep 023/030 | Step 270/300] Loss: 21.968 (Inv: 4.03, Var: 15.64, Cov: 2.29) | Speed: 0.91s/step | ETA: 0.5m
+[CANARY] s275 match=0.839 cross=0.342 img_cos=0.341 resid/shared=1.325 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 023/030 | Step 280/300] Loss: 22.386 (Inv: 4.45, Var: 15.64, Cov: 2.30) | Speed: 0.91s/step | ETA: 0.3m
+  [Ep 023/030 | Step 290/300] Loss: 22.269 (Inv: 4.32, Var: 15.65, Cov: 2.30) | Speed: 0.91s/step | ETA: 0.2m
+  [Ep 023/030 | Step 300/300] Loss: 23.327 (Inv: 4.32, Var: 15.86, Cov: 3.14) | Speed: 0.91s/step | ETA: 0.0m
+
+--> Epoch [023/030] COMPLETE Loss: 22.239 (Inv: 4.284, Var: 15.609, Cov: 2.346) Std: 0.365  LR: 5.46e-05  Mom: 0.9986  Time: 272.2s
+
+[CANARY] s0 match=0.836 cross=0.325 img_cos=0.312 resid/shared=1.386 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 001/300] Loss: 22.054 (Inv: 4.09, Var: 15.58, Cov: 2.38) | Speed: 0.90s/step | ETA: 4.5m
+  [Ep 024/030 | Step 010/300] Loss: 22.139 (Inv: 4.19, Var: 15.67, Cov: 2.28) | Speed: 0.90s/step | ETA: 4.4m
+  [Ep 024/030 | Step 020/300] Loss: 22.471 (Inv: 4.53, Var: 15.66, Cov: 2.29) | Speed: 0.91s/step | ETA: 4.2m
+[CANARY] s25 match=0.817 cross=0.351 img_cos=0.315 resid/shared=1.382 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 030/300] Loss: 22.116 (Inv: 4.16, Var: 15.64, Cov: 2.31) | Speed: 0.91s/step | ETA: 4.1m
+  [Ep 024/030 | Step 040/300] Loss: 22.666 (Inv: 4.70, Var: 15.58, Cov: 2.38) | Speed: 0.90s/step | ETA: 3.9m
+  [Ep 024/030 | Step 050/300] Loss: 21.756 (Inv: 3.82, Var: 15.70, Cov: 2.24) | Speed: 0.90s/step | ETA: 3.7m
+[CANARY] s50 match=0.815 cross=0.362 img_cos=0.333 resid/shared=1.326 pos_gain=1.012 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 060/300] Loss: 22.006 (Inv: 4.03, Var: 15.53, Cov: 2.45) | Speed: 0.89s/step | ETA: 3.6m
+  [Ep 024/030 | Step 070/300] Loss: 22.076 (Inv: 4.09, Var: 15.55, Cov: 2.43) | Speed: 0.90s/step | ETA: 3.4m
+[CANARY] s75 match=0.826 cross=0.326 img_cos=0.295 resid/shared=1.452 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 080/300] Loss: 22.498 (Inv: 4.57, Var: 15.70, Cov: 2.22) | Speed: 0.90s/step | ETA: 3.3m
+  [Ep 024/030 | Step 090/300] Loss: 22.021 (Inv: 4.05, Var: 15.65, Cov: 2.33) | Speed: 0.89s/step | ETA: 3.1m
+  [Ep 024/030 | Step 100/300] Loss: 22.181 (Inv: 4.23, Var: 15.61, Cov: 2.34) | Speed: 0.89s/step | ETA: 3.0m
+[CANARY] s100 match=0.836 cross=0.353 img_cos=0.319 resid/shared=1.374 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 110/300] Loss: 22.139 (Inv: 4.20, Var: 15.69, Cov: 2.25) | Speed: 0.89s/step | ETA: 2.8m
+  [Ep 024/030 | Step 120/300] Loss: 22.368 (Inv: 4.42, Var: 15.69, Cov: 2.26) | Speed: 0.89s/step | ETA: 2.7m
+[CANARY] s125 match=0.833 cross=0.312 img_cos=0.277 resid/shared=1.517 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 130/300] Loss: 22.262 (Inv: 4.32, Var: 15.54, Cov: 2.40) | Speed: 0.89s/step | ETA: 2.5m
+  [Ep 024/030 | Step 140/300] Loss: 22.142 (Inv: 4.18, Var: 15.73, Cov: 2.23) | Speed: 0.89s/step | ETA: 2.4m
+  [Ep 024/030 | Step 150/300] Loss: 22.480 (Inv: 4.54, Var: 15.65, Cov: 2.30) | Speed: 0.89s/step | ETA: 2.2m
+[CANARY] s150 match=0.832 cross=0.350 img_cos=0.330 resid/shared=1.328 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 160/300] Loss: 22.096 (Inv: 4.16, Var: 15.62, Cov: 2.31) | Speed: 0.89s/step | ETA: 2.1m
+  [Ep 024/030 | Step 170/300] Loss: 22.034 (Inv: 4.10, Var: 15.57, Cov: 2.36) | Speed: 0.89s/step | ETA: 1.9m
+[CANARY] s175 match=0.815 cross=0.335 img_cos=0.300 resid/shared=1.438 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 180/300] Loss: 22.426 (Inv: 4.46, Var: 15.62, Cov: 2.36) | Speed: 0.89s/step | ETA: 1.8m
+  [Ep 024/030 | Step 190/300] Loss: 22.363 (Inv: 4.41, Var: 15.62, Cov: 2.34) | Speed: 0.90s/step | ETA: 1.6m
+  [Ep 024/030 | Step 200/300] Loss: 21.723 (Inv: 3.78, Var: 15.58, Cov: 2.36) | Speed: 0.90s/step | ETA: 1.5m
+[CANARY] s200 match=0.846 cross=0.347 img_cos=0.308 resid/shared=1.416 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 210/300] Loss: 22.252 (Inv: 4.31, Var: 15.58, Cov: 2.36) | Speed: 0.90s/step | ETA: 1.4m
+  [Ep 024/030 | Step 220/300] Loss: 22.085 (Inv: 4.15, Var: 15.58, Cov: 2.36) | Speed: 0.90s/step | ETA: 1.2m
+[CANARY] s225 match=0.851 cross=0.342 img_cos=0.321 resid/shared=1.391 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 230/300] Loss: 22.152 (Inv: 4.21, Var: 15.45, Cov: 2.50) | Speed: 0.90s/step | ETA: 1.1m
+  [Ep 024/030 | Step 240/300] Loss: 22.411 (Inv: 4.46, Var: 15.61, Cov: 2.35) | Speed: 0.90s/step | ETA: 0.9m
+  [Ep 024/030 | Step 250/300] Loss: 22.169 (Inv: 4.25, Var: 15.66, Cov: 2.26) | Speed: 0.90s/step | ETA: 0.7m
+[CANARY] s250 match=0.844 cross=0.353 img_cos=0.303 resid/shared=1.419 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 260/300] Loss: 22.365 (Inv: 4.42, Var: 15.69, Cov: 2.26) | Speed: 0.90s/step | ETA: 0.6m
+  [Ep 024/030 | Step 270/300] Loss: 21.894 (Inv: 3.94, Var: 15.55, Cov: 2.41) | Speed: 0.90s/step | ETA: 0.5m
+[CANARY] s275 match=0.848 cross=0.348 img_cos=0.319 resid/shared=1.380 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 024/030 | Step 280/300] Loss: 22.073 (Inv: 4.14, Var: 15.55, Cov: 2.38) | Speed: 0.90s/step | ETA: 0.3m
+  [Ep 024/030 | Step 290/300] Loss: 22.041 (Inv: 4.10, Var: 15.64, Cov: 2.30) | Speed: 0.90s/step | ETA: 0.1m
+  [Ep 024/030 | Step 300/300] Loss: 23.264 (Inv: 4.18, Var: 15.60, Cov: 3.48) | Speed: 0.90s/step | ETA: 0.0m
+
+--> Epoch [024/030] COMPLETE Loss: 22.162 (Inv: 4.210, Var: 15.604, Cov: 2.348) Std: 0.376  LR: 4.12e-05  Mom: 0.9987  Time: 269.7s
+
+[CANARY] s0 match=0.828 cross=0.347 img_cos=0.320 resid/shared=1.372 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 001/300] Loss: 22.226 (Inv: 4.30, Var: 15.65, Cov: 2.28) | Speed: 1.01s/step | ETA: 5.0m
+  [Ep 025/030 | Step 010/300] Loss: 22.115 (Inv: 4.18, Var: 15.59, Cov: 2.34) | Speed: 0.90s/step | ETA: 4.4m
+  [Ep 025/030 | Step 020/300] Loss: 21.708 (Inv: 3.75, Var: 15.71, Cov: 2.25) | Speed: 0.89s/step | ETA: 4.2m
+[CANARY] s25 match=0.842 cross=0.358 img_cos=0.328 resid/shared=1.362 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 030/300] Loss: 21.939 (Inv: 4.00, Var: 15.65, Cov: 2.29) | Speed: 0.88s/step | ETA: 4.0m
+  [Ep 025/030 | Step 040/300] Loss: 21.936 (Inv: 4.01, Var: 15.66, Cov: 2.26) | Speed: 0.88s/step | ETA: 3.8m
+  [Ep 025/030 | Step 050/300] Loss: 21.628 (Inv: 3.67, Var: 15.56, Cov: 2.39) | Speed: 0.87s/step | ETA: 3.6m
+[CANARY] s50 match=0.823 cross=0.351 img_cos=0.338 resid/shared=1.315 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 060/300] Loss: 22.350 (Inv: 4.37, Var: 15.55, Cov: 2.42) | Speed: 0.87s/step | ETA: 3.5m
+  [Ep 025/030 | Step 070/300] Loss: 21.721 (Inv: 3.78, Var: 15.53, Cov: 2.40) | Speed: 0.87s/step | ETA: 3.3m
+[CANARY] s75 match=0.837 cross=0.351 img_cos=0.313 resid/shared=1.384 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 080/300] Loss: 22.113 (Inv: 4.16, Var: 15.71, Cov: 2.23) | Speed: 0.87s/step | ETA: 3.2m
+  [Ep 025/030 | Step 090/300] Loss: 22.193 (Inv: 4.24, Var: 15.52, Cov: 2.43) | Speed: 0.87s/step | ETA: 3.1m
+  [Ep 025/030 | Step 100/300] Loss: 21.995 (Inv: 4.06, Var: 15.53, Cov: 2.41) | Speed: 0.87s/step | ETA: 2.9m
+[CANARY] s100 match=0.855 cross=0.363 img_cos=0.350 resid/shared=1.277 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 110/300] Loss: 22.064 (Inv: 4.11, Var: 15.59, Cov: 2.36) | Speed: 0.89s/step | ETA: 2.8m
+  [Ep 025/030 | Step 120/300] Loss: 21.907 (Inv: 3.96, Var: 15.57, Cov: 2.38) | Speed: 0.90s/step | ETA: 2.7m
+[CANARY] s125 match=0.846 cross=0.328 img_cos=0.310 resid/shared=1.415 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 130/300] Loss: 21.926 (Inv: 3.98, Var: 15.54, Cov: 2.40) | Speed: 0.90s/step | ETA: 2.6m
+  [Ep 025/030 | Step 140/300] Loss: 22.135 (Inv: 4.18, Var: 15.49, Cov: 2.46) | Speed: 0.90s/step | ETA: 2.4m
+  [Ep 025/030 | Step 150/300] Loss: 22.327 (Inv: 4.38, Var: 15.60, Cov: 2.34) | Speed: 0.90s/step | ETA: 2.2m
+[CANARY] s150 match=0.829 cross=0.335 img_cos=0.298 resid/shared=1.430 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.84, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 160/300] Loss: 22.276 (Inv: 4.34, Var: 15.58, Cov: 2.35) | Speed: 0.89s/step | ETA: 2.1m
+  [Ep 025/030 | Step 170/300] Loss: 21.789 (Inv: 3.85, Var: 15.56, Cov: 2.38) | Speed: 0.89s/step | ETA: 1.9m
+[CANARY] s175 match=0.837 cross=0.332 img_cos=0.297 resid/shared=1.457 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 180/300] Loss: 22.069 (Inv: 4.14, Var: 15.54, Cov: 2.39) | Speed: 0.89s/step | ETA: 1.8m
+  [Ep 025/030 | Step 190/300] Loss: 22.148 (Inv: 4.22, Var: 15.48, Cov: 2.46) | Speed: 0.88s/step | ETA: 1.6m
+  [Ep 025/030 | Step 200/300] Loss: 22.409 (Inv: 4.46, Var: 15.61, Cov: 2.34) | Speed: 0.88s/step | ETA: 1.5m
+[CANARY] s200 match=0.827 cross=0.338 img_cos=0.305 resid/shared=1.423 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 210/300] Loss: 22.257 (Inv: 4.33, Var: 15.65, Cov: 2.28) | Speed: 0.88s/step | ETA: 1.3m
+  [Ep 025/030 | Step 220/300] Loss: 21.578 (Inv: 3.62, Var: 15.55, Cov: 2.41) | Speed: 0.88s/step | ETA: 1.2m
+[CANARY] s225 match=0.839 cross=0.373 img_cos=0.362 resid/shared=1.250 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 230/300] Loss: 22.091 (Inv: 4.14, Var: 15.69, Cov: 2.26) | Speed: 0.87s/step | ETA: 1.0m
+  [Ep 025/030 | Step 240/300] Loss: 21.588 (Inv: 3.66, Var: 15.54, Cov: 2.38) | Speed: 0.87s/step | ETA: 0.9m
+  [Ep 025/030 | Step 250/300] Loss: 22.014 (Inv: 4.08, Var: 15.53, Cov: 2.41) | Speed: 0.87s/step | ETA: 0.7m
+[CANARY] s250 match=0.836 cross=0.347 img_cos=0.317 resid/shared=1.387 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 260/300] Loss: 22.396 (Inv: 4.47, Var: 15.58, Cov: 2.34) | Speed: 0.87s/step | ETA: 0.6m
+  [Ep 025/030 | Step 270/300] Loss: 21.892 (Inv: 3.94, Var: 15.64, Cov: 2.32) | Speed: 0.87s/step | ETA: 0.4m
+[CANARY] s275 match=0.833 cross=0.366 img_cos=0.301 resid/shared=1.453 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 025/030 | Step 280/300] Loss: 22.175 (Inv: 4.23, Var: 15.49, Cov: 2.46) | Speed: 0.86s/step | ETA: 0.3m
+  [Ep 025/030 | Step 290/300] Loss: 22.719 (Inv: 4.76, Var: 15.63, Cov: 2.33) | Speed: 0.86s/step | ETA: 0.1m
+  [Ep 025/030 | Step 300/300] Loss: 23.215 (Inv: 4.21, Var: 15.72, Cov: 3.29) | Speed: 0.86s/step | ETA: 0.0m
+
+--> Epoch [025/030] COMPLETE Loss: 22.073 (Inv: 4.127, Var: 15.600, Cov: 2.346) Std: 0.371  LR: 2.93e-05  Mom: 0.9988  Time: 258.2s
+
+  -> Checkpoint saved: ./checkpoints/cub\v7_uniform\jepa_cub_epoch25.pt
+[CANARY] s0 match=0.826 cross=0.343 img_cos=0.318 resid/shared=1.378 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 001/300] Loss: 22.305 (Inv: 4.36, Var: 15.62, Cov: 2.33) | Speed: 1.18s/step | ETA: 5.9m
+  [Ep 026/030 | Step 010/300] Loss: 21.937 (Inv: 4.01, Var: 15.63, Cov: 2.30) | Speed: 0.93s/step | ETA: 4.5m
+  [Ep 026/030 | Step 020/300] Loss: 22.098 (Inv: 4.17, Var: 15.57, Cov: 2.36) | Speed: 0.92s/step | ETA: 4.3m
+[CANARY] s25 match=0.846 cross=0.343 img_cos=0.330 resid/shared=1.361 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 030/300] Loss: 22.433 (Inv: 4.48, Var: 15.54, Cov: 2.41) | Speed: 0.90s/step | ETA: 4.1m
+  [Ep 026/030 | Step 040/300] Loss: 22.202 (Inv: 4.27, Var: 15.55, Cov: 2.38) | Speed: 0.90s/step | ETA: 3.9m
+  [Ep 026/030 | Step 050/300] Loss: 22.015 (Inv: 4.07, Var: 15.64, Cov: 2.30) | Speed: 0.91s/step | ETA: 3.8m
+[CANARY] s50 match=0.834 cross=0.336 img_cos=0.300 resid/shared=1.438 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 060/300] Loss: 22.067 (Inv: 4.13, Var: 15.67, Cov: 2.27) | Speed: 0.91s/step | ETA: 3.6m
+  [Ep 026/030 | Step 070/300] Loss: 21.778 (Inv: 3.85, Var: 15.66, Cov: 2.27) | Speed: 0.91s/step | ETA: 3.5m
+[CANARY] s75 match=0.830 cross=0.372 img_cos=0.331 resid/shared=1.348 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 080/300] Loss: 22.026 (Inv: 4.09, Var: 15.60, Cov: 2.33) | Speed: 0.91s/step | ETA: 3.3m
+  [Ep 026/030 | Step 090/300] Loss: 22.223 (Inv: 4.28, Var: 15.65, Cov: 2.29) | Speed: 0.91s/step | ETA: 3.2m
+  [Ep 026/030 | Step 100/300] Loss: 22.166 (Inv: 4.23, Var: 15.52, Cov: 2.42) | Speed: 0.92s/step | ETA: 3.1m
+[CANARY] s100 match=0.838 cross=0.325 img_cos=0.288 resid/shared=1.474 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 110/300] Loss: 21.854 (Inv: 3.92, Var: 15.59, Cov: 2.35) | Speed: 0.93s/step | ETA: 2.9m
+  [Ep 026/030 | Step 120/300] Loss: 22.378 (Inv: 4.44, Var: 15.72, Cov: 2.22) | Speed: 0.93s/step | ETA: 2.8m
+[CANARY] s125 match=0.841 cross=0.366 img_cos=0.374 resid/shared=1.221 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 130/300] Loss: 21.900 (Inv: 3.97, Var: 15.67, Cov: 2.25) | Speed: 0.93s/step | ETA: 2.6m
+  [Ep 026/030 | Step 140/300] Loss: 22.003 (Inv: 4.06, Var: 15.63, Cov: 2.32) | Speed: 0.93s/step | ETA: 2.5m
+  [Ep 026/030 | Step 150/300] Loss: 21.898 (Inv: 3.95, Var: 15.54, Cov: 2.40) | Speed: 0.94s/step | ETA: 2.3m
+[CANARY] s150 match=0.833 cross=0.350 img_cos=0.362 resid/shared=1.246 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 160/300] Loss: 22.029 (Inv: 4.11, Var: 15.63, Cov: 2.29) | Speed: 0.94s/step | ETA: 2.2m
+  [Ep 026/030 | Step 170/300] Loss: 21.981 (Inv: 4.02, Var: 15.57, Cov: 2.39) | Speed: 0.94s/step | ETA: 2.0m
+[CANARY] s175 match=0.841 cross=0.360 img_cos=0.334 resid/shared=1.345 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 180/300] Loss: 21.885 (Inv: 3.95, Var: 15.51, Cov: 2.43) | Speed: 0.95s/step | ETA: 1.9m
+  [Ep 026/030 | Step 190/300] Loss: 21.972 (Inv: 4.02, Var: 15.51, Cov: 2.44) | Speed: 0.95s/step | ETA: 1.7m
+  [Ep 026/030 | Step 200/300] Loss: 22.112 (Inv: 4.17, Var: 15.58, Cov: 2.36) | Speed: 0.95s/step | ETA: 1.6m
+[CANARY] s200 match=0.835 cross=0.322 img_cos=0.273 resid/shared=1.519 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 210/300] Loss: 21.790 (Inv: 3.84, Var: 15.63, Cov: 2.32) | Speed: 0.95s/step | ETA: 1.4m
+  [Ep 026/030 | Step 220/300] Loss: 21.934 (Inv: 3.98, Var: 15.66, Cov: 2.30) | Speed: 0.95s/step | ETA: 1.3m
+[CANARY] s225 match=0.832 cross=0.347 img_cos=0.336 resid/shared=1.336 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 230/300] Loss: 21.988 (Inv: 4.06, Var: 15.62, Cov: 2.30) | Speed: 0.95s/step | ETA: 1.1m
+  [Ep 026/030 | Step 240/300] Loss: 22.141 (Inv: 4.21, Var: 15.63, Cov: 2.30) | Speed: 0.96s/step | ETA: 1.0m
+  [Ep 026/030 | Step 250/300] Loss: 22.045 (Inv: 4.10, Var: 15.60, Cov: 2.35) | Speed: 0.96s/step | ETA: 0.8m
+[CANARY] s250 match=0.840 cross=0.341 img_cos=0.319 resid/shared=1.385 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 260/300] Loss: 21.594 (Inv: 3.67, Var: 15.55, Cov: 2.37) | Speed: 0.96s/step | ETA: 0.6m
+  [Ep 026/030 | Step 270/300] Loss: 21.911 (Inv: 3.98, Var: 15.53, Cov: 2.41) | Speed: 0.95s/step | ETA: 0.5m
+[CANARY] s275 match=0.840 cross=0.356 img_cos=0.334 resid/shared=1.322 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 026/030 | Step 280/300] Loss: 21.848 (Inv: 3.92, Var: 15.46, Cov: 2.47) | Speed: 0.95s/step | ETA: 0.3m
+  [Ep 026/030 | Step 290/300] Loss: 21.410 (Inv: 3.44, Var: 15.67, Cov: 2.30) | Speed: 0.95s/step | ETA: 0.2m
+  [Ep 026/030 | Step 300/300] Loss: 23.211 (Inv: 4.17, Var: 15.60, Cov: 3.44) | Speed: 0.95s/step | ETA: 0.0m
+
+--> Epoch [026/030] COMPLETE Loss: 21.996 (Inv: 4.054, Var: 15.592, Cov: 2.350) Std: 0.376  LR: 1.91e-05  Mom: 0.9989  Time: 285.2s
+
+[CANARY] s0 match=0.825 cross=0.347 img_cos=0.344 resid/shared=1.304 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 001/300] Loss: 22.311 (Inv: 4.37, Var: 15.59, Cov: 2.35) | Speed: 0.95s/step | ETA: 4.7m
+  [Ep 027/030 | Step 010/300] Loss: 21.870 (Inv: 3.92, Var: 15.58, Cov: 2.36) | Speed: 0.84s/step | ETA: 4.0m
+  [Ep 027/030 | Step 020/300] Loss: 21.641 (Inv: 3.72, Var: 15.57, Cov: 2.36) | Speed: 0.85s/step | ETA: 4.0m
+[CANARY] s25 match=0.834 cross=0.377 img_cos=0.341 resid/shared=1.308 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 030/300] Loss: 22.012 (Inv: 4.07, Var: 15.49, Cov: 2.46) | Speed: 0.87s/step | ETA: 3.9m
+  [Ep 027/030 | Step 040/300] Loss: 21.635 (Inv: 3.69, Var: 15.55, Cov: 2.40) | Speed: 0.86s/step | ETA: 3.7m
+  [Ep 027/030 | Step 050/300] Loss: 21.892 (Inv: 3.96, Var: 15.51, Cov: 2.43) | Speed: 0.87s/step | ETA: 3.6m
+[CANARY] s50 match=0.842 cross=0.354 img_cos=0.329 resid/shared=1.338 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 060/300] Loss: 22.242 (Inv: 4.33, Var: 15.64, Cov: 2.27) | Speed: 0.87s/step | ETA: 3.5m
+  [Ep 027/030 | Step 070/300] Loss: 21.932 (Inv: 3.98, Var: 15.60, Cov: 2.36) | Speed: 0.86s/step | ETA: 3.3m
+[CANARY] s75 match=0.846 cross=0.355 img_cos=0.358 resid/shared=1.266 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 080/300] Loss: 21.754 (Inv: 3.82, Var: 15.57, Cov: 2.36) | Speed: 0.87s/step | ETA: 3.2m
+  [Ep 027/030 | Step 090/300] Loss: 22.414 (Inv: 4.46, Var: 15.63, Cov: 2.33) | Speed: 0.87s/step | ETA: 3.0m
+  [Ep 027/030 | Step 100/300] Loss: 21.433 (Inv: 3.51, Var: 15.58, Cov: 2.34) | Speed: 0.87s/step | ETA: 2.9m
+[CANARY] s100 match=0.827 cross=0.337 img_cos=0.335 resid/shared=1.329 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 110/300] Loss: 22.088 (Inv: 4.15, Var: 15.53, Cov: 2.41) | Speed: 0.88s/step | ETA: 2.8m
+  [Ep 027/030 | Step 120/300] Loss: 22.115 (Inv: 4.19, Var: 15.54, Cov: 2.39) | Speed: 0.89s/step | ETA: 2.7m
+[CANARY] s125 match=0.837 cross=0.379 img_cos=0.380 resid/shared=1.202 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 130/300] Loss: 21.846 (Inv: 3.93, Var: 15.53, Cov: 2.39) | Speed: 0.89s/step | ETA: 2.5m
+  [Ep 027/030 | Step 140/300] Loss: 21.946 (Inv: 4.03, Var: 15.60, Cov: 2.32) | Speed: 0.89s/step | ETA: 2.4m
+  [Ep 027/030 | Step 150/300] Loss: 22.254 (Inv: 4.32, Var: 15.57, Cov: 2.36) | Speed: 0.89s/step | ETA: 2.2m
+[CANARY] s150 match=0.840 cross=0.373 img_cos=0.342 resid/shared=1.300 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 160/300] Loss: 22.073 (Inv: 4.15, Var: 15.65, Cov: 2.28) | Speed: 0.89s/step | ETA: 2.1m
+  [Ep 027/030 | Step 170/300] Loss: 21.719 (Inv: 3.78, Var: 15.65, Cov: 2.29) | Speed: 0.89s/step | ETA: 1.9m
+[CANARY] s175 match=0.847 cross=0.383 img_cos=0.356 resid/shared=1.276 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 180/300] Loss: 22.174 (Inv: 4.24, Var: 15.53, Cov: 2.40) | Speed: 0.89s/step | ETA: 1.8m
+  [Ep 027/030 | Step 190/300] Loss: 21.991 (Inv: 4.07, Var: 15.67, Cov: 2.26) | Speed: 0.89s/step | ETA: 1.6m
+  [Ep 027/030 | Step 200/300] Loss: 22.012 (Inv: 4.07, Var: 15.68, Cov: 2.26) | Speed: 0.89s/step | ETA: 1.5m
+[CANARY] s200 match=0.857 cross=0.357 img_cos=0.337 resid/shared=1.331 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 210/300] Loss: 21.978 (Inv: 4.06, Var: 15.51, Cov: 2.41) | Speed: 0.89s/step | ETA: 1.3m
+  [Ep 027/030 | Step 220/300] Loss: 21.784 (Inv: 3.85, Var: 15.45, Cov: 2.48) | Speed: 0.88s/step | ETA: 1.2m
+[CANARY] s225 match=0.845 cross=0.379 img_cos=0.353 resid/shared=1.282 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 230/300] Loss: 21.934 (Inv: 4.00, Var: 15.55, Cov: 2.38) | Speed: 0.88s/step | ETA: 1.0m
+  [Ep 027/030 | Step 240/300] Loss: 21.858 (Inv: 3.93, Var: 15.58, Cov: 2.35) | Speed: 0.88s/step | ETA: 0.9m
+  [Ep 027/030 | Step 250/300] Loss: 21.888 (Inv: 3.96, Var: 15.57, Cov: 2.36) | Speed: 0.88s/step | ETA: 0.7m
+[CANARY] s250 match=0.833 cross=0.359 img_cos=0.319 resid/shared=1.364 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 260/300] Loss: 22.087 (Inv: 4.16, Var: 15.51, Cov: 2.41) | Speed: 0.88s/step | ETA: 0.6m
+  [Ep 027/030 | Step 270/300] Loss: 22.132 (Inv: 4.20, Var: 15.59, Cov: 2.34) | Speed: 0.88s/step | ETA: 0.4m
+[CANARY] s275 match=0.841 cross=0.377 img_cos=0.339 resid/shared=1.323 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 027/030 | Step 280/300] Loss: 22.562 (Inv: 4.61, Var: 15.58, Cov: 2.37) | Speed: 0.88s/step | ETA: 0.3m
+  [Ep 027/030 | Step 290/300] Loss: 21.779 (Inv: 3.85, Var: 15.58, Cov: 2.35) | Speed: 0.87s/step | ETA: 0.1m
+  [Ep 027/030 | Step 300/300] Loss: 22.711 (Inv: 3.67, Var: 15.65, Cov: 3.38) | Speed: 0.87s/step | ETA: 0.0m
+
+--> Epoch [027/030] COMPLETE Loss: 21.961 (Inv: 4.022, Var: 15.592, Cov: 2.347) Std: 0.374  LR: 1.09e-05  Mom: 0.9989  Time: 261.7s
+
+[CANARY] s0 match=0.862 cross=0.355 img_cos=0.364 resid/shared=1.249 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 001/300] Loss: 21.391 (Inv: 3.46, Var: 15.64, Cov: 2.29) | Speed: 0.92s/step | ETA: 4.6m
+  [Ep 028/030 | Step 010/300] Loss: 21.855 (Inv: 3.93, Var: 15.78, Cov: 2.15) | Speed: 0.85s/step | ETA: 4.1m
+  [Ep 028/030 | Step 020/300] Loss: 21.853 (Inv: 3.92, Var: 15.66, Cov: 2.28) | Speed: 0.86s/step | ETA: 4.0m
+[CANARY] s25 match=0.835 cross=0.334 img_cos=0.306 resid/shared=1.420 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 030/300] Loss: 21.940 (Inv: 4.02, Var: 15.61, Cov: 2.31) | Speed: 0.85s/step | ETA: 3.8m
+  [Ep 028/030 | Step 040/300] Loss: 21.796 (Inv: 3.86, Var: 15.71, Cov: 2.23) | Speed: 0.85s/step | ETA: 3.7m
+  [Ep 028/030 | Step 050/300] Loss: 21.554 (Inv: 3.63, Var: 15.66, Cov: 2.27) | Speed: 0.84s/step | ETA: 3.5m
+[CANARY] s50 match=0.843 cross=0.357 img_cos=0.339 resid/shared=1.325 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 060/300] Loss: 21.891 (Inv: 3.98, Var: 15.62, Cov: 2.29) | Speed: 0.84s/step | ETA: 3.3m
+  [Ep 028/030 | Step 070/300] Loss: 21.603 (Inv: 3.68, Var: 15.63, Cov: 2.29) | Speed: 0.83s/step | ETA: 3.2m
+[CANARY] s75 match=0.838 cross=0.359 img_cos=0.334 resid/shared=1.334 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 080/300] Loss: 21.834 (Inv: 3.90, Var: 15.55, Cov: 2.39) | Speed: 0.84s/step | ETA: 3.1m
+  [Ep 028/030 | Step 090/300] Loss: 21.688 (Inv: 3.76, Var: 15.66, Cov: 2.27) | Speed: 0.84s/step | ETA: 3.0m
+  [Ep 028/030 | Step 100/300] Loss: 21.708 (Inv: 3.77, Var: 15.54, Cov: 2.40) | Speed: 0.85s/step | ETA: 2.8m
+[CANARY] s100 match=0.834 cross=0.347 img_cos=0.330 resid/shared=1.352 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 110/300] Loss: 21.783 (Inv: 3.84, Var: 15.66, Cov: 2.28) | Speed: 0.85s/step | ETA: 2.7m
+  [Ep 028/030 | Step 120/300] Loss: 21.855 (Inv: 3.92, Var: 15.62, Cov: 2.32) | Speed: 0.85s/step | ETA: 2.5m
+[CANARY] s125 match=0.847 cross=0.366 img_cos=0.348 resid/shared=1.287 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 130/300] Loss: 21.872 (Inv: 3.96, Var: 15.61, Cov: 2.30) | Speed: 0.85s/step | ETA: 2.4m
+  [Ep 028/030 | Step 140/300] Loss: 21.863 (Inv: 3.94, Var: 15.59, Cov: 2.34) | Speed: 0.86s/step | ETA: 2.3m
+  [Ep 028/030 | Step 150/300] Loss: 22.136 (Inv: 4.22, Var: 15.56, Cov: 2.36) | Speed: 0.85s/step | ETA: 2.1m
+[CANARY] s150 match=0.844 cross=0.371 img_cos=0.346 resid/shared=1.299 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 160/300] Loss: 21.908 (Inv: 3.97, Var: 15.55, Cov: 2.38) | Speed: 0.85s/step | ETA: 2.0m
+  [Ep 028/030 | Step 170/300] Loss: 21.808 (Inv: 3.86, Var: 15.57, Cov: 2.38) | Speed: 0.85s/step | ETA: 1.8m
+[CANARY] s175 match=0.848 cross=0.380 img_cos=0.339 resid/shared=1.317 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 180/300] Loss: 21.525 (Inv: 3.60, Var: 15.63, Cov: 2.30) | Speed: 0.85s/step | ETA: 1.7m
+  [Ep 028/030 | Step 190/300] Loss: 22.232 (Inv: 4.31, Var: 15.55, Cov: 2.37) | Speed: 0.85s/step | ETA: 1.6m
+  [Ep 028/030 | Step 200/300] Loss: 22.153 (Inv: 4.22, Var: 15.48, Cov: 2.46) | Speed: 0.85s/step | ETA: 1.4m
+[CANARY] s200 match=0.846 cross=0.371 img_cos=0.328 resid/shared=1.346 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 210/300] Loss: 22.137 (Inv: 4.20, Var: 15.44, Cov: 2.49) | Speed: 0.85s/step | ETA: 1.3m
+  [Ep 028/030 | Step 220/300] Loss: 21.740 (Inv: 3.82, Var: 15.52, Cov: 2.40) | Speed: 0.85s/step | ETA: 1.1m
+[CANARY] s225 match=0.843 cross=0.360 img_cos=0.350 resid/shared=1.315 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 230/300] Loss: 22.128 (Inv: 4.20, Var: 15.69, Cov: 2.24) | Speed: 0.85s/step | ETA: 1.0m
+  [Ep 028/030 | Step 240/300] Loss: 22.004 (Inv: 4.09, Var: 15.67, Cov: 2.24) | Speed: 0.86s/step | ETA: 0.9m
+  [Ep 028/030 | Step 250/300] Loss: 21.680 (Inv: 3.74, Var: 15.43, Cov: 2.51) | Speed: 0.86s/step | ETA: 0.7m
+[CANARY] s250 match=0.843 cross=0.352 img_cos=0.355 resid/shared=1.280 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 260/300] Loss: 21.830 (Inv: 3.90, Var: 15.64, Cov: 2.29) | Speed: 0.86s/step | ETA: 0.6m
+  [Ep 028/030 | Step 270/300] Loss: 21.533 (Inv: 3.60, Var: 15.54, Cov: 2.39) | Speed: 0.86s/step | ETA: 0.4m
+[CANARY] s275 match=0.848 cross=0.357 img_cos=0.353 resid/shared=1.284 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 028/030 | Step 280/300] Loss: 21.788 (Inv: 3.84, Var: 15.62, Cov: 2.32) | Speed: 0.87s/step | ETA: 0.3m
+  [Ep 028/030 | Step 290/300] Loss: 21.978 (Inv: 4.03, Var: 15.56, Cov: 2.38) | Speed: 0.87s/step | ETA: 0.1m
+  [Ep 028/030 | Step 300/300] Loss: 22.498 (Inv: 3.48, Var: 15.69, Cov: 3.33) | Speed: 0.87s/step | ETA: 0.0m
+
+--> Epoch [028/030] COMPLETE Loss: 21.895 (Inv: 3.959, Var: 15.593, Cov: 2.343) Std: 0.372  LR: 4.89e-06  Mom: 0.9990  Time: 260.6s
+
+[CANARY] s0 match=0.834 cross=0.379 img_cos=0.389 resid/shared=1.210 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 001/300] Loss: 22.057 (Inv: 4.14, Var: 15.54, Cov: 2.38) | Speed: 0.99s/step | ETA: 4.9m
+  [Ep 029/030 | Step 010/300] Loss: 21.859 (Inv: 3.93, Var: 15.66, Cov: 2.27) | Speed: 0.89s/step | ETA: 4.3m
+  [Ep 029/030 | Step 020/300] Loss: 22.232 (Inv: 4.31, Var: 15.62, Cov: 2.30) | Speed: 0.88s/step | ETA: 4.1m
+[CANARY] s25 match=0.836 cross=0.364 img_cos=0.320 resid/shared=1.381 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 030/300] Loss: 22.089 (Inv: 4.15, Var: 15.59, Cov: 2.35) | Speed: 0.87s/step | ETA: 3.9m
+  [Ep 029/030 | Step 040/300] Loss: 22.049 (Inv: 4.13, Var: 15.64, Cov: 2.28) | Speed: 0.87s/step | ETA: 3.8m
+  [Ep 029/030 | Step 050/300] Loss: 22.098 (Inv: 4.12, Var: 15.57, Cov: 2.41) | Speed: 0.87s/step | ETA: 3.6m
+[CANARY] s50 match=0.840 cross=0.375 img_cos=0.361 resid/shared=1.269 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 060/300] Loss: 21.795 (Inv: 3.84, Var: 15.58, Cov: 2.36) | Speed: 0.86s/step | ETA: 3.4m
+  [Ep 029/030 | Step 070/300] Loss: 21.846 (Inv: 3.92, Var: 15.57, Cov: 2.36) | Speed: 0.86s/step | ETA: 3.3m
+[CANARY] s75 match=0.832 cross=0.329 img_cos=0.309 resid/shared=1.397 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 080/300] Loss: 21.994 (Inv: 4.07, Var: 15.63, Cov: 2.29) | Speed: 0.86s/step | ETA: 3.1m
+  [Ep 029/030 | Step 090/300] Loss: 21.703 (Inv: 3.77, Var: 15.50, Cov: 2.44) | Speed: 0.85s/step | ETA: 3.0m
+  [Ep 029/030 | Step 100/300] Loss: 21.850 (Inv: 3.93, Var: 15.55, Cov: 2.37) | Speed: 0.85s/step | ETA: 2.8m
+[CANARY] s100 match=0.844 cross=0.361 img_cos=0.306 resid/shared=1.417 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 110/300] Loss: 21.575 (Inv: 3.65, Var: 15.58, Cov: 2.35) | Speed: 0.85s/step | ETA: 2.7m
+  [Ep 029/030 | Step 120/300] Loss: 21.488 (Inv: 3.56, Var: 15.62, Cov: 2.30) | Speed: 0.85s/step | ETA: 2.5m
+[CANARY] s125 match=0.841 cross=0.346 img_cos=0.368 resid/shared=1.264 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 130/300] Loss: 21.956 (Inv: 4.02, Var: 15.69, Cov: 2.25) | Speed: 0.85s/step | ETA: 2.4m
+  [Ep 029/030 | Step 140/300] Loss: 21.790 (Inv: 3.85, Var: 15.59, Cov: 2.35) | Speed: 0.85s/step | ETA: 2.3m
+  [Ep 029/030 | Step 150/300] Loss: 21.677 (Inv: 3.73, Var: 15.55, Cov: 2.39) | Speed: 0.85s/step | ETA: 2.1m
+[CANARY] s150 match=0.840 cross=0.378 img_cos=0.358 resid/shared=1.271 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 160/300] Loss: 21.572 (Inv: 3.64, Var: 15.61, Cov: 2.32) | Speed: 0.85s/step | ETA: 2.0m
+  [Ep 029/030 | Step 170/300] Loss: 21.741 (Inv: 3.81, Var: 15.70, Cov: 2.23) | Speed: 0.85s/step | ETA: 1.8m
+[CANARY] s175 match=0.834 cross=0.386 img_cos=0.376 resid/shared=1.224 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 180/300] Loss: 21.884 (Inv: 3.95, Var: 15.52, Cov: 2.41) | Speed: 0.85s/step | ETA: 1.7m
+  [Ep 029/030 | Step 190/300] Loss: 22.281 (Inv: 4.36, Var: 15.57, Cov: 2.35) | Speed: 0.85s/step | ETA: 1.6m
+  [Ep 029/030 | Step 200/300] Loss: 22.033 (Inv: 4.08, Var: 15.55, Cov: 2.40) | Speed: 0.85s/step | ETA: 1.4m
+[CANARY] s200 match=0.846 cross=0.357 img_cos=0.341 resid/shared=1.303 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 210/300] Loss: 21.614 (Inv: 3.68, Var: 15.72, Cov: 2.21) | Speed: 0.85s/step | ETA: 1.3m
+  [Ep 029/030 | Step 220/300] Loss: 21.975 (Inv: 4.07, Var: 15.54, Cov: 2.37) | Speed: 0.85s/step | ETA: 1.1m
+[CANARY] s225 match=0.847 cross=0.363 img_cos=0.342 resid/shared=1.317 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 230/300] Loss: 21.861 (Inv: 3.94, Var: 15.67, Cov: 2.25) | Speed: 0.86s/step | ETA: 1.0m
+  [Ep 029/030 | Step 240/300] Loss: 21.216 (Inv: 3.28, Var: 15.60, Cov: 2.34) | Speed: 0.86s/step | ETA: 0.9m
+  [Ep 029/030 | Step 250/300] Loss: 21.670 (Inv: 3.75, Var: 15.64, Cov: 2.28) | Speed: 0.86s/step | ETA: 0.7m
+[CANARY] s250 match=0.838 cross=0.366 img_cos=0.343 resid/shared=1.310 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 260/300] Loss: 21.966 (Inv: 4.03, Var: 15.54, Cov: 2.39) | Speed: 0.86s/step | ETA: 0.6m
+  [Ep 029/030 | Step 270/300] Loss: 22.036 (Inv: 4.11, Var: 15.66, Cov: 2.26) | Speed: 0.86s/step | ETA: 0.4m
+[CANARY] s275 match=0.838 cross=0.354 img_cos=0.372 resid/shared=1.247 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 029/030 | Step 280/300] Loss: 22.237 (Inv: 4.29, Var: 15.49, Cov: 2.45) | Speed: 0.86s/step | ETA: 0.3m
+  [Ep 029/030 | Step 290/300] Loss: 21.839 (Inv: 3.93, Var: 15.54, Cov: 2.37) | Speed: 0.86s/step | ETA: 0.1m
+  [Ep 029/030 | Step 300/300] Loss: 22.809 (Inv: 3.79, Var: 15.68, Cov: 3.34) | Speed: 0.86s/step | ETA: 0.0m
+
+--> Epoch [029/030] COMPLETE Loss: 21.868 (Inv: 3.933, Var: 15.589, Cov: 2.347) Std: 0.373  LR: 1.23e-06  Mom: 0.9990  Time: 257.9s
+
+[CANARY] s0 match=0.844 cross=0.365 img_cos=0.310 resid/shared=1.399 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 001/300] Loss: 21.828 (Inv: 3.89, Var: 15.51, Cov: 2.42) | Speed: 0.82s/step | ETA: 4.1m
+  [Ep 030/030 | Step 010/300] Loss: 21.938 (Inv: 3.99, Var: 15.60, Cov: 2.34) | Speed: 0.84s/step | ETA: 4.1m
+  [Ep 030/030 | Step 020/300] Loss: 21.804 (Inv: 3.88, Var: 15.61, Cov: 2.32) | Speed: 0.84s/step | ETA: 3.9m
+[CANARY] s25 match=0.840 cross=0.375 img_cos=0.348 resid/shared=1.304 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 030/300] Loss: 22.064 (Inv: 4.14, Var: 15.61, Cov: 2.32) | Speed: 0.85s/step | ETA: 3.8m
+  [Ep 030/030 | Step 040/300] Loss: 21.442 (Inv: 3.52, Var: 15.49, Cov: 2.43) | Speed: 0.84s/step | ETA: 3.7m
+  [Ep 030/030 | Step 050/300] Loss: 21.760 (Inv: 3.83, Var: 15.59, Cov: 2.34) | Speed: 0.86s/step | ETA: 3.6m
+[CANARY] s50 match=0.854 cross=0.342 img_cos=0.336 resid/shared=1.338 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 060/300] Loss: 21.638 (Inv: 3.71, Var: 15.69, Cov: 2.23) | Speed: 0.85s/step | ETA: 3.4m
+  [Ep 030/030 | Step 070/300] Loss: 21.480 (Inv: 3.57, Var: 15.66, Cov: 2.25) | Speed: 0.85s/step | ETA: 3.3m
+[CANARY] s75 match=0.844 cross=0.369 img_cos=0.351 resid/shared=1.280 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 080/300] Loss: 21.946 (Inv: 4.03, Var: 15.54, Cov: 2.38) | Speed: 0.86s/step | ETA: 3.1m
+  [Ep 030/030 | Step 090/300] Loss: 21.640 (Inv: 3.73, Var: 15.57, Cov: 2.34) | Speed: 0.85s/step | ETA: 3.0m
+  [Ep 030/030 | Step 100/300] Loss: 21.854 (Inv: 3.94, Var: 15.54, Cov: 2.37) | Speed: 0.85s/step | ETA: 2.8m
+[CANARY] s100 match=0.840 cross=0.343 img_cos=0.328 resid/shared=1.363 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 110/300] Loss: 21.622 (Inv: 3.71, Var: 15.58, Cov: 2.33) | Speed: 0.85s/step | ETA: 2.7m
+  [Ep 030/030 | Step 120/300] Loss: 22.238 (Inv: 4.30, Var: 15.63, Cov: 2.31) | Speed: 0.85s/step | ETA: 2.5m
+[CANARY] s125 match=0.839 cross=0.352 img_cos=0.340 resid/shared=1.312 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 130/300] Loss: 22.027 (Inv: 4.10, Var: 15.63, Cov: 2.30) | Speed: 0.84s/step | ETA: 2.4m
+  [Ep 030/030 | Step 140/300] Loss: 22.056 (Inv: 4.11, Var: 15.56, Cov: 2.38) | Speed: 0.84s/step | ETA: 2.2m
+  [Ep 030/030 | Step 150/300] Loss: 21.704 (Inv: 3.80, Var: 15.63, Cov: 2.28) | Speed: 0.84s/step | ETA: 2.1m
+[CANARY] s150 match=0.848 cross=0.369 img_cos=0.378 resid/shared=1.221 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 160/300] Loss: 22.204 (Inv: 4.28, Var: 15.65, Cov: 2.27) | Speed: 0.84s/step | ETA: 2.0m
+  [Ep 030/030 | Step 170/300] Loss: 21.638 (Inv: 3.74, Var: 15.57, Cov: 2.33) | Speed: 0.84s/step | ETA: 1.8m
+[CANARY] s175 match=0.852 cross=0.368 img_cos=0.360 resid/shared=1.265 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 180/300] Loss: 21.953 (Inv: 4.02, Var: 15.57, Cov: 2.36) | Speed: 0.84s/step | ETA: 1.7m
+  [Ep 030/030 | Step 190/300] Loss: 22.036 (Inv: 4.12, Var: 15.56, Cov: 2.36) | Speed: 0.84s/step | ETA: 1.5m
+  [Ep 030/030 | Step 200/300] Loss: 21.918 (Inv: 3.97, Var: 15.66, Cov: 2.29) | Speed: 0.84s/step | ETA: 1.4m
+[CANARY] s200 match=0.849 cross=0.350 img_cos=0.345 resid/shared=1.297 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 210/300] Loss: 21.985 (Inv: 4.05, Var: 15.65, Cov: 2.29) | Speed: 0.84s/step | ETA: 1.3m
+  [Ep 030/030 | Step 220/300] Loss: 21.741 (Inv: 3.82, Var: 15.58, Cov: 2.34) | Speed: 0.84s/step | ETA: 1.1m
+[CANARY] s225 match=0.840 cross=0.387 img_cos=0.335 resid/shared=1.326 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 230/300] Loss: 21.759 (Inv: 3.85, Var: 15.59, Cov: 2.33) | Speed: 0.84s/step | ETA: 1.0m
+  [Ep 030/030 | Step 240/300] Loss: 21.865 (Inv: 3.94, Var: 15.64, Cov: 2.28) | Speed: 0.84s/step | ETA: 0.8m
+  [Ep 030/030 | Step 250/300] Loss: 21.861 (Inv: 3.96, Var: 15.58, Cov: 2.33) | Speed: 0.84s/step | ETA: 0.7m
+[CANARY] s250 match=0.834 cross=0.354 img_cos=0.338 resid/shared=1.318 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 260/300] Loss: 22.084 (Inv: 4.16, Var: 15.61, Cov: 2.31) | Speed: 0.84s/step | ETA: 0.6m
+  [Ep 030/030 | Step 270/300] Loss: 22.156 (Inv: 4.23, Var: 15.59, Cov: 2.33) | Speed: 0.84s/step | ETA: 0.4m
+[CANARY] s275 match=0.838 cross=0.365 img_cos=0.349 resid/shared=1.300 pos_gain=1.013 bridgeW={'0': 1.18, '1': 2.85, '2': 5.43, '3': 7.02}
+  [Ep 030/030 | Step 280/300] Loss: 21.634 (Inv: 3.70, Var: 15.65, Cov: 2.28) | Speed: 0.84s/step | ETA: 0.3m
+  [Ep 030/030 | Step 290/300] Loss: 21.942 (Inv: 4.01, Var: 15.62, Cov: 2.32) | Speed: 0.84s/step | ETA: 0.1m
+  [Ep 030/030 | Step 300/300] Loss: 23.090 (Inv: 3.99, Var: 15.58, Cov: 3.51) | Speed: 0.84s/step | ETA: 0.0m
+
+--> Epoch [030/030] COMPLETE Loss: 21.849 (Inv: 3.914, Var: 15.592, Cov: 2.342) Std: 0.377  LR: 2.00e-10  Mom: 0.9990  Time: 250.5s
+
+  -> Checkpoint saved: ./checkpoints/cub\v7_uniform\jepa_cub_epoch30.pt
+
+[[OK]] CUB-200 Self-Supervised Pre-Training Complete!
+Extracting features (V3 batched) -> ./checkpoints/cub\v7_uniform\cub_train_feats.pt ...
+  -> 1000/5994 processed...
+  -> 2000/5994 processed...
+  -> 3000/5994 processed...
+  -> 4000/5994 processed...
+  -> 5000/5994 processed...
+  -> 5994/5994 processed...
+[[OK]] Extraction done in 86.9s  (5994 images)
+Extracting features (V3 batched) -> ./checkpoints/cub\v7_uniform\cub_test_feats.pt ...
+  -> 1000/5794 processed...
+  -> 2000/5794 processed...
+  -> 3000/5794 processed...
+  -> 4000/5794 processed...
+  -> 5000/5794 processed...
+  -> 5794/5794 processed...
+[[OK]] Extraction done in 108.4s  (5794 images)
+
+======================================================================
+      PHASE 2A: FROZEN BACKBONE LINEAR PROBE (CUB-200)
+======================================================================
+
+-------------------------------------------------------
+  [[OK]] CUB-200 FROZEN PROBE RESULTS:
+  Top-1 Accuracy:  67.73%
+  Macro Precision: 67.88%
+  Macro Recall:    68.03%
+  Macro F1-Score:  67.53%
+-------------------------------------------------------

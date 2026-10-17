@@ -293,7 +293,7 @@ class ZAxisFusionBridge(nn.Module):
         })
         # V6 input balance: with default N(0,1) scale embeddings and unit-gain sin-cos PE,
         # position (RMS ~1.2) drowned patch content (RMS ~0.7), so mean-pooled features
-        # were ~95% identical across images before any training (diag_content_flow.py).
+        # were ~95% identical across images before any training (analysis/diag_content_flow.py).
         # Content is LayerNormed to RMS 1; position enters through a learnable gain.
         self.content_norm = nn.LayerNorm(embed_dim)
         self.scale_embed = nn.Embedding(4, embed_dim)
@@ -406,7 +406,7 @@ class ZAxisFusionBridge(nn.Module):
         linear, so they fold into the existing Linear weights; nothing changes shape.
         Position: timm's 14×14 pos-embed grid, kept learnable and sampled at patch centres.
         With a random bridge the frozen probe was 5.26%; with this init it is 56.77%,
-        before any training (diag_bridge_transfer.py, 2026-10-14).
+        before any training (analysis/diag_bridge_transfer.py, 2026-10-14).
         """
         conv = timm_model.patch_embed.proj                           # Conv2d(3, D, 16, stride=16)
         p = conv.kernel_size[0]
